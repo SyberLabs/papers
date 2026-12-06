@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 import pandas as pd
 import typer
 
-from dtbr_mc.config.schemas import ExperimentConfig, SimulationConfig
+from dtbr_mc.config import ExperimentConfig, SimulationConfig
 from dtbr_mc.experiments import run_experiment_001, sensitivity_analysis
 from dtbr_mc.metrics import compute_metrics
 from dtbr_mc.simulation import Simulator

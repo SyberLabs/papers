@@ -253,14 +253,3 @@ def render_all(result: "Experiment001Result", outdir: str,
     if ranking is not None:
         paths.append(plot_sensitivity(ranking, outdir))
     return paths
-
-
-__all__ = [
-    "plot_heatmaps",
-    "plot_phase_diagram",
-    "plot_outcome_distributions",
-    "plot_interactions",
-    "plot_h1_margin",
-    "plot_sensitivity",
-    "render_all",
-]

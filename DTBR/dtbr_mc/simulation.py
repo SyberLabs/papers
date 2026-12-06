@@ -14,10 +14,9 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from dtbr_mc.agents import AgentSampler
 from dtbr_mc.behavior import BehaviorResult, get_model
-from dtbr_mc.config.schemas import OutcomeThresholds, SimulationConfig
-from dtbr_mc.environment import EnvironmentSampler
+from dtbr_mc.config import OutcomeThresholds, SimulationConfig
+from dtbr_mc.sampling import sample_agents, sample_environment
 
 
 @dataclass
@@ -55,10 +54,6 @@ def map_outcomes(intervention: np.ndarray, thresholds: OutcomeThresholds) -> np.
 class Simulator:
     def __init__(self, config: SimulationConfig):
         self.config = config
-        self.agent_sampler = AgentSampler(config.agents)
-        self.env_sampler = EnvironmentSampler(config.environment)
-
-    # -- sampling -------------------------------------------------------- #
 
     def sample(
         self, n: int | None = None, seed: int | None = None
@@ -71,11 +66,8 @@ class Simulator:
         n = n if n is not None else self.config.n_agents
         seed = seed if seed is not None else self.config.seed
         rng = np.random.default_rng(seed)
-        agents = self.agent_sampler.sample(n, rng)
-        env = self.env_sampler.sample(n, rng)
-        return agents, env
-
-    # -- evaluation (pure) ----------------------------------------------- #
+        agents = sample_agents(self.config.agents, n, rng)
+        return agents, sample_environment(self.config.environment, n, rng)
 
     def evaluate(self, agents: pd.DataFrame, env: pd.DataFrame) -> SimulationResult:
         """Evaluate the active model on a (possibly overridden) population."""
@@ -96,8 +88,6 @@ class Simulator:
             thresholds=self.config.thresholds,
         )
 
-    # -- convenience ----------------------------------------------------- #
-
     def run(
         self,
         n: int | None = None,
@@ -116,6 +106,3 @@ class Simulator:
             for k, v in env_overrides.items():
                 env[k] = float(v)
         return self.evaluate(agents, env)
-
-
-__all__ = ["Simulator", "SimulationResult", "map_outcomes"]

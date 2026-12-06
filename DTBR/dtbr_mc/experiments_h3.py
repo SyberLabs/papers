@@ -15,8 +15,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from dtbr_mc.behavior import get_model
-from dtbr_mc.config.schemas import (
+from dtbr_mc.behavior import _link, get_model
+from dtbr_mc.config import (
     AgentConfig,
     BehaviorWeights,
     EnvironmentConfig,
@@ -295,13 +295,6 @@ def identifiability_intent(n: int = 40_000, seed: int = 0,
     return out
 
 
-__all__ = [
-    "Experiment004Result", "run_experiment_004",
-    "H3aResult", "run_h3a",
-    "identifiability_intent",
-    "Experiment005Result", "run_experiment_005",
-]
-
 
 # --------------------------------------------------------------------------- #
 # Experiment 005 -- coupling / emergence (the decider)
@@ -323,8 +316,6 @@ __all__ = [
 # never "intrusion will cascade".
 # --------------------------------------------------------------------------- #
 
-from dtbr_mc.behavior import get_model as _get_model  # noqa: E402
-from dtbr_mc.behavior import _link  # noqa: E402
 
 _TAU_DISTURB = 0.65  # investigate/excavate threshold (OutcomeThresholds default)
 
@@ -350,7 +341,7 @@ class Experiment005Result:
 
 def _solo_arrays(a, e, w, form="logistic"):
     """One funnel evaluation -> per-agent pieces needed for the dynamics."""
-    b = _get_model("funnel" if form == "logistic" else "funnel_pw")(a, e, w)
+    b = get_model("funnel" if form == "logistic" else "funnel_pw")(a, e, w)
     x = b.extra
     return {
         "p_notice": np.asarray(x["p_notice"], float),

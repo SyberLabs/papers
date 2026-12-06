@@ -39,10 +39,6 @@ def _ensure(outdir: str) -> str:
     return outdir
 
 
-def _write_csv(df: pd.DataFrame, path: str, index: bool = True) -> None:
-    df.to_csv(path, index=index)
-
-
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
@@ -88,7 +84,7 @@ def write_report(result, sens: dict, outdir: str, fig_paths: list[str],
     lines: list[str] = []
     A = lines.append
 
-    A(f"# DTBR-MC Experiment 001 — Report")
+    A("# DTBR-MC Experiment 001 — Report")
     A("")
     A(f"*Generated {_now()} · model = `{result.config.model}` · "
       f"N = {result.config.n_agents:,} agents · seed = {result.config.seed}*")
@@ -168,11 +164,11 @@ def write_report(result, sens: dict, outdir: str, fig_paths: list[str],
     A("## Counterintuitive findings & where the theory fails")
     A("")
     pii = bm.loc["prestige_inversion_index", "estimate"] if "prestige_inversion_index" in bm.index else float("nan")
-    A(f"1. **The threshold is the weak point of H1.** In the baseline model the PC "
-      f"advantage does not switch off at high capacity — it is roughly flat or even "
-      f"widens. H1's *direction* (PC brakes harder) can hold while its *structure* "
-      f"(only below a capacity threshold) does not. A result that merely shows "
-      f"\"PC > SC on average\" should not be read as confirming H1.")
+    A("1. **The threshold is the weak point of H1.** In the baseline model the PC "
+      "advantage does not switch off at high capacity — it is roughly flat or even "
+      "widens. H1's *direction* (PC brakes harder) can hold while its *structure* "
+      "(only below a capacity threshold) does not. A result that merely shows "
+      "\"PC > SC on average\" should not be read as confirming H1.")
     A(f"2. **Prestige inversion index = {_fmt(pii)}.** A negative value means caution "
       f"is, on net, suppressing intervention rather than glamorising the site. The "
       f"backfire channel (mystery → curiosity) only bites where comprehension is "
@@ -180,10 +176,10 @@ def write_report(result, sens: dict, outdir: str, fig_paths: list[str],
       f"alluring. Whether backfire ever dominates is a property of "
       f"`backfire_strength`, not a law of the system — try the `backfire` model "
       f"with a higher strength to see the sign flip.")
-    A(f"3. **Severity dominates the levers.** Sensitivity analysis puts "
-      f"repository_severity (a fixed property of the waste, not a messaging choice) "
-      f"well above either lever for E[H]. Communication design moves a second-order "
-      f"term. Any policy claim from this model should foreground that ordering.")
+    A("3. **Severity dominates the levers.** Sensitivity analysis puts "
+      "repository_severity (a fixed property of the waste, not a messaging choice) "
+      "well above either lever for E[H]. Communication design moves a second-order "
+      "term. Any policy claim from this model should foreground that ordering.")
     A("")
 
     # ---- cross-model robustness ----
@@ -273,14 +269,18 @@ def write_report(result, sens: dict, outdir: str, fig_paths: list[str],
 
 def _dump_experiment(result, sens: dict, outdir: str, make_figs: bool = True) -> list[str]:
     """Write all CSV/JSON/PNG artifacts; return the figure paths."""
-    _write_csv(result.baseline_metrics, os.path.join(outdir, "baseline_metrics.csv"))
-    _write_csv(result.heatmaps, os.path.join(outdir, "heatmaps.csv"), index=False)
-    _write_csv(result.sweeps_1d, os.path.join(outdir, "sweeps_1d.csv"), index=False)
-    _write_csv(result.outcome_distribution, os.path.join(outdir, "outcome_distribution.csv"), index=False)
-    _write_csv(result.interactions, os.path.join(outdir, "interactions.csv"), index=False)
-    _write_csv(result.h1.table, os.path.join(outdir, "h1_table.csv"), index=False)
-    _write_csv(sens["ranking"], os.path.join(outdir, "sensitivity_ranking.csv"))
-    _write_csv(sens["sobol"], os.path.join(outdir, "sensitivity_sobol.csv"))
+    tables: list[tuple[str, pd.DataFrame, bool]] = [  # (file stem, table, keep index)
+        ("baseline_metrics", result.baseline_metrics, True),
+        ("heatmaps", result.heatmaps, False),
+        ("sweeps_1d", result.sweeps_1d, False),
+        ("outcome_distribution", result.outcome_distribution, False),
+        ("interactions", result.interactions, False),
+        ("h1_table", result.h1.table, False),
+        ("sensitivity_ranking", sens["ranking"], True),
+        ("sensitivity_sobol", sens["sobol"], True),
+    ]
+    for stem, df, index in tables:
+        df.to_csv(os.path.join(outdir, f"{stem}.csv"), index=index)
 
     summary = {
         "generated": _now(),
@@ -306,10 +306,7 @@ def _dump_experiment(result, sens: dict, outdir: str, make_figs: bool = True) ->
     with open(os.path.join(outdir, "summary.json"), "w") as fh:
         json.dump(summary, fh, indent=2)
 
-    figs: list[str] = []
-    if make_figs:
-        figs = viz.render_all(result, outdir, ranking=sens["ranking"])
-    return figs
+    return viz.render_all(result, outdir, ranking=sens["ranking"]) if make_figs else []
 
 
 # --------------------------------------------------------------------------- #
@@ -342,7 +339,7 @@ def sensitivity(
     """Stand-alone Sobol / OAT / partial-derivative importance ranking."""
     _ensure(outdir)
     sens = sensitivity_analysis(model_name=model, n_base=n_base, seed=seed)
-    _write_csv(sens["ranking"], os.path.join(outdir, "sensitivity_ranking.csv"))
+    sens["ranking"].to_csv(os.path.join(outdir, "sensitivity_ranking.csv"))
     viz.plot_sensitivity(sens["ranking"], outdir)
     typer.echo(sens["ranking"][["rank", "S1", "ST", "oat_range"]].to_string(
         float_format=lambda x: f"{x:.4f}"))
@@ -403,13 +400,13 @@ def scenario(
 def demo(outdir: str = typer.Option("outputs_demo")):
     """Fast end-to-end check: small N, all artifacts, all three models' verdicts."""
     _ensure(outdir)
+    results = {}
     for model in ["baseline", "backfire", "linear"]:
         cfg = ExperimentConfig(n_agents=4000, seed=0, model=model, bootstrap_n=200)
-        res = run_experiment_001(cfg, heatmap_n=3000)
+        results[model] = res = run_experiment_001(cfg, heatmap_n=3000)
         typer.echo(f"{model:>9}: {res.h1.verdict}  |  {res.h1.detail[:80]}…")
-    # full artifacts for the baseline only
-    cfg = ExperimentConfig(n_agents=4000, seed=0, model="baseline", bootstrap_n=200)
-    res = run_experiment_001(cfg, heatmap_n=3000)
+    # full artifacts for the baseline only (same seed, so the same result)
+    res = results["baseline"]
     sens = sensitivity_analysis(model_name="baseline", n_base=1024, seed=0)
     figs = _dump_experiment(res, sens, outdir, make_figs=True)
     write_report(res, sens, outdir, figs)

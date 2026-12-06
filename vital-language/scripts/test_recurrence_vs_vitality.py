@@ -4,29 +4,16 @@ felt vitality better than surprisal-width did (-0.51)?
 Computes recurrence metrics on every rated passage (need its text -> reload runs)
 and correlates each against vitality ratings.
 """
-import glob, hashlib, json, os, sys
+import os, sys
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from vitality.metrics.recurrence import compute_recurrence
+from vitality.study.rated import load_rated
 
-key = json.load(open("study/key.json", encoding="utf-8"))
-rt = json.load(open("study/ratings_claude.json", encoding="utf-8"))["ratings"]
-
-
-def uid_of(run, pid, seed, cond):
-    h = hashlib.sha1(f"{run}|{pid}|{seed}|{cond}".encode()).hexdigest()[:10]
-    return "p_" + h
-
-
-# recover passage text by uid
-text_by_uid = {}
-for f in glob.glob("outputs/longrun_*/longrun.jsonl"):
-    run = os.path.basename(os.path.dirname(f))
-    for line in open(f, encoding="utf-8"):
-        r = json.loads(line)
-        text_by_uid[uid_of(run, r["prompt_id"], r["seed"], r["condition"])] = r["text"]
+key, rt, records = load_rated()
+text_by_uid = {u: r["text"] for u, r in records.items()}
 
 print("loading sentence embedder ...", flush=True)
 model = SentenceTransformer("all-MiniLM-L6-v2")

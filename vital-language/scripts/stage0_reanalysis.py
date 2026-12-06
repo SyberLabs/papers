@@ -9,30 +9,17 @@ strongly negative among clean passages, the advisor is wrong about the mechanism
 Also: recurrence_rate vs vitality within the clean subset (stuckness-confound
 test), and mean-surprisal vs semantic-volume as the 'novelty carrier'.
 """
-import glob, hashlib, json, os, re, sys
+import os, re, sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from vitality.metrics.recurrence import compute_recurrence
 from vitality.metrics.surface import split_sentences, tokenize_words
+from vitality.study.rated import load_rated
 
-key = json.load(open("study/key.json", encoding="utf-8"))
-rt = json.load(open("study/ratings_claude.json", encoding="utf-8"))["ratings"]
-
-
-def uid_of(run, pid, seed, cond):
-    h = hashlib.sha1(f"{run}|{pid}|{seed}|{cond}".encode()).hexdigest()[:10]
-    return "p_" + h
-
-
-text_by_uid, surf_by_uid = {}, {}
-for f in glob.glob("outputs/longrun_*/longrun.jsonl"):
-    run = os.path.basename(os.path.dirname(f))
-    for line in open(f, encoding="utf-8"):
-        r = json.loads(line)
-        u = uid_of(run, r["prompt_id"], r["seed"], r["condition"])
-        text_by_uid[u] = r["text"]
-        surf_by_uid[u] = r["surface"]
+key, rt, records = load_rated()
+text_by_uid = {u: r["text"] for u, r in records.items()}
+surf_by_uid = {u: r["surface"] for u, r in records.items()}
 
 
 # --- degeneracy flag: template/quiz/code/loop substrate ---

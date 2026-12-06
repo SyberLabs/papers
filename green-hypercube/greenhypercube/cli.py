@@ -281,13 +281,13 @@ def coupling(
         plot_coupling(tbl, out_dir / "coupling.png")
         typer.echo("\n=== Measured cue->reward coupling (Spearman vs. permutation null) ===")
         typer.echo(tbl.to_string(index=False))
-    if control and not residual_reward:
-        ctl = measure_coupling(m, make_rng(cfg.seed + 5), n_perm=n_perm, control=True)
-        ctl.to_csv(out_dir / "coupling_controlled.csv", index=False)
-        cols = ["channel", "observed", "p_value"]
-        merged = tbl[cols].merge(ctl[cols], on="channel", suffixes=("_raw", "_controlled"))
-        typer.echo("\n=== Coverage-controlled coupling (partial on study effort) ===")
-        typer.echo(merged.to_string(index=False))
+        if control:
+            ctl = measure_coupling(m, make_rng(cfg.seed + 5), n_perm=n_perm, control=True)
+            ctl.to_csv(out_dir / "coupling_controlled.csv", index=False)
+            cols = ["channel", "observed", "p_value"]
+            merged = tbl[cols].merge(ctl[cols], on="channel", suffixes=("_raw", "_controlled"))
+            typer.echo("\n=== Coverage-controlled coupling (partial on study effort) ===")
+            typer.echo(merged.to_string(index=False))
     if multivariate:
         mv = measure_multivariate_coupling(
             m, make_rng(cfg.seed + 6), n_perm=n_perm, control=control, residual_reward=residual_reward

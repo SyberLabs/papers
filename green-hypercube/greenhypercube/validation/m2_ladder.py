@@ -7,8 +7,8 @@ import copy
 import pandas as pd
 
 from ..config import Config, StrategyConfig
-from ..data import ingest
-from ..hypercube import build_manifold
+from ..data.ingest import ingest
+from ..hypercube.builder import build_manifold
 from ..utils import get_logger
 from .stratified import measure_depth_stratified_coupling
 from .multivariate import measure_depth_stratified_multivariate
@@ -22,7 +22,7 @@ from .m2_analysis import (
     TOST_DELTA_AUDC,
     TOST_DELTA_RATIONALE,
 )
-from ..utils.rng import make_rng
+from ..utils import make_rng
 
 log = get_logger("validation.m2_ladder")
 

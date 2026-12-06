@@ -20,12 +20,12 @@ from __future__ import annotations
 import numpy as np
 
 from greenhypercube.config import DataConfig, ManifoldConfig, StrategyConfig
-from greenhypercube.data import ingest
-from greenhypercube.hypercube import build_manifold
+from greenhypercube.data.ingest import ingest
+from greenhypercube.hypercube.builder import build_manifold
 from greenhypercube.simulation.engine import run_episode
 from greenhypercube.strategies import build_strategy
-from greenhypercube.validation import permute_reward
-from greenhypercube.utils.rng import make_rng
+from greenhypercube.validation.controls import permute_reward
+from greenhypercube.utils import make_rng
 
 N = 120
 BUDGET = 70

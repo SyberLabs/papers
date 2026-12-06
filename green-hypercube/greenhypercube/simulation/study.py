@@ -19,12 +19,12 @@ import numpy as np
 import pandas as pd
 
 from ..config import Config
-from ..data import ingest
-from ..hypercube import build_manifold
+from ..data.ingest import ingest
+from ..hypercube.builder import build_manifold
 from ..strategies import build_strategy
 from ..utils import get_logger
-from ..utils.rng import make_rng
-from ..validation import make_null
+from ..utils import make_rng
+from ..validation.controls import make_null
 from .engine import run_episode, run_experiment
 
 log = get_logger("simulation.study")

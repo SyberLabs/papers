@@ -26,8 +26,8 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 
-from ..hypercube import Manifold
-from ..utils.rng import RNG
+from ..hypercube.manifold import Manifold
+from ..utils import RNG
 
 
 def permute_reward(m: Manifold, rng: RNG) -> Manifold:

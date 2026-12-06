@@ -17,22 +17,17 @@ import pandas as pd
 import typer
 
 from .config import Config
-from .data import ingest
+from .data.ingest import ingest
 from .data import schema
-from .hypercube import build_manifold
+from .hypercube.builder import build_manifold
 from .simulation.study import run_study, run_controls
 from .simulation.metrics import aggregate, summarize
-from .validation import NULLS, null_advantage_table, measure_coupling, measure_multivariate_coupling, measure_phylo_community
-from .utils.rng import make_rng
-from .analysis import (
-    plot_discovery_curves,
-    plot_summary_bars,
-    plot_sensitivity,
-    plot_null_controls,
-    plot_coupling,
-    plot_multivariate_coupling,
-    plot_m2_advantage,
-)
+from .validation.controls import NULLS, null_advantage_table
+from .validation.coupling import measure_coupling
+from .validation.multivariate import measure_multivariate_coupling
+from .validation.phylo_community import measure_phylo_community
+from .utils import make_rng
+from .analysis.figures import plot_discovery_curves, plot_summary_bars, plot_sensitivity, plot_null_controls, plot_coupling, plot_multivariate_coupling, plot_m2_advantage
 from .utils import get_logger
 
 app = typer.Typer(add_completion=False, help="Searching the Green Hypercube.")

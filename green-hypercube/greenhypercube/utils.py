@@ -1,24 +1,40 @@
-"""Parquet-backed cache for normalized ecological tables.
-
-All data adapters (live or sample) write the *same* small set of normalized
-tables here. The builder reads exclusively from the cache, which decouples data
-acquisition from modeling and makes runs reproducible and offline-capable after
-the first fetch.
-"""
+"""Logging, seeded RNG and the Parquet cache that every data adapter writes to."""
 
 from __future__ import annotations
 
+import logging
+import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-from .logging import get_logger
+RNG = np.random.Generator
+
+
+def make_rng(seed: int) -> RNG:
+    return np.random.default_rng(seed)
+
+
+def get_logger(name: str = "greenhypercube") -> logging.Logger:
+    """Package logger; the stderr handler is installed once."""
+    root = logging.getLogger("greenhypercube")
+    if not root.handlers:
+        handler = logging.StreamHandler(stream=sys.stderr)
+        handler.setFormatter(
+            logging.Formatter(fmt="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s", datefmt="%H:%M:%S")
+        )
+        root.setLevel(logging.INFO)
+        root.addHandler(handler)
+        root.propagate = False
+    return logging.getLogger(name if name.startswith("greenhypercube") else f"greenhypercube.{name}")
+
 
 log = get_logger("cache")
 
 
 class ParquetCache:
-    """A directory of named Parquet tables (plus newick text files)."""
+    """A directory of named Parquet tables plus newick text files."""
 
     def __init__(self, cache_dir: str | Path):
         self.dir = Path(cache_dir)

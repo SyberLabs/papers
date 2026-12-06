@@ -13,7 +13,7 @@ import pandas as pd
 
 from ..utils import get_logger
 from . import schema
-from ..utils.cache import ParquetCache
+from ..utils import ParquetCache
 
 log = get_logger("data.opentree")
 

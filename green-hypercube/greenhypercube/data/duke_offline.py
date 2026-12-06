@@ -87,18 +87,3 @@ def chemicals_for_names(external_dir: str | Path, name_to_id: dict[str, int]) ->
     log.info("Duke(full): %d chemical rows for %d/%d pool species",
              len(out), out["species_id"].nunique() if len(out) else 0, len(name_to_id))
     return out
-
-
-def uses_for_names(external_dir: str | Path, name_to_id: dict[str, int]) -> pd.DataFrame:
-    """Optional ``uses`` table from ETHNOBOT (species -> folk use). Not a reward."""
-    eth = pd.read_csv(
-        _src(external_dir) / "ETHNOBOT.csv", encoding=_ENC, low_memory=False,
-        usecols=["TAXON", "ACTIVITY"],
-    )
-    rows = []
-    for _, r in eth.iterrows():
-        sid = name_to_id.get(str(r["TAXON"]).strip())
-        if sid is None:
-            continue
-        rows.append({"species_id": sid, "use_category": str(r["ACTIVITY"]).strip()})
-    return pd.DataFrame(rows, columns=schema.TABLES["uses"]).drop_duplicates()

@@ -23,10 +23,10 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from ..hypercube import Manifold
+from ..hypercube.manifold import Manifold
 from ..hypercube.phylo import clade_species_map, species_in_tree_mask
 from ..utils import get_logger
-from ..utils.rng import RNG
+from ..utils import RNG
 from .controls import effort_index
 from .residual import rank_residualize
 

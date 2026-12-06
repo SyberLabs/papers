@@ -5,11 +5,11 @@ from __future__ import annotations
 import numpy as np
 
 from greenhypercube.config import DataConfig, ManifoldConfig
-from greenhypercube.data import ingest
+from greenhypercube.data.ingest import ingest
 from greenhypercube.data import schema
-from greenhypercube.hypercube import build_manifold
+from greenhypercube.hypercube.builder import build_manifold
 from greenhypercube.validation.phylo_community import measure_phylo_community, mpd, mntd
-from greenhypercube.utils.rng import make_rng
+from greenhypercube.utils import make_rng
 
 N = 120
 

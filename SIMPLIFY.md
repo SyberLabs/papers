@@ -1,0 +1,90 @@
+# Simplification pass (branch `claude/nice-sagan-aqw29m`)
+
+The result is **1.25x fewer lines, not the 2-4x asked for.** Most of the remaining code is the
+method record for pre-registered results whose inputs are not in the repo (29 GB of grokking
+traces, raw generations, a copyrighted corpus, live data snapshots). I could not rerun those
+instruments, so I did not rewrite them. Papers, figures and result files were left as they were.
+
+## Before / after
+
+Counts use `git ls-files '*.py' | xargs cat | wc -l` and `lizard -l python --csv` on the same files.
+Decision points are the sum of (CCN - 1).
+
+| | before (e925ed6) | after | change |
+|---|---|---|---|
+| Python LOC | 22,421 | 17,924 | -4,497 (1.25x) |
+| Python files | 144 | 120 | -24 |
+| Functions | 764 | 672 | -92 |
+| Decision points | 2,121 | 1,789 | -332 (1.19x) |
+| Functions over CC 10 | 49 | 43 | -6 |
+
+## Abstractions questioned
+
+- **grokking: 6 phase-1 scripts and 3 fit modules.** Deleted `rg_flow`, `run_low_modulus_sweep` and `test_backlog_hypothesis`: they had hard-coded `D:/` paths and no callers. Deleted `trace_enrichment`: its input traces are not in the repo. `scaling_study` and `fit_competition` became one candidate-law table in `corrected_scaling_law`. Four figure scripts became `analysis/phase1_figures.py`.
+- **grokking `survival_fit`:** three hand-written design matrices became one `Design` Literal and a `DESIGNS` table.
+- **DTBR `config/` package:** collapsed into one `config.py`. Distributions are now a pydantic union tagged by `kind`.
+- **DTBR samplers:** `agents`, `environment` and `distributions` are now one `sampling.py` that uses `match`/`assert_never`.
+- **DTBR behavior models:** baseline, backfire and linear now share one `_additive(variant: Literal[...])` in place of two boolean flags. The model registry is kept because the funnel experiments register into it.
+- **green-hypercube `strategies/`:** 9 files plus a registry became `strategies.py` with a single `STRATEGY_KINDS` table. `utils/` (logging, rng, cache) became `utils.py`. Package `__init__` re-exports were removed.
+- **green-hypercube Duke loader:** deleted the bulk-archive download and parse path. It was unreachable because the USDA site blocks unattended downloads.
+- **green-hypercube CLI:** one `_out_dir` helper. `sweep` is now table-driven (param -> config section). The coupling file-name logic is flatter.
+- **DTBR CLI:** the artifact dump is one table. `demo` reuses its seeded baseline run instead of running it twice.
+- **vital-language:** one `load_rated()` replaces 5 copies of the ratings, key and longrun loader. Deleted `frontier_imitation/analyze.py`: it read `.txt` files that were never committed and `analyze2.py` superseded it. Deleted `series_from_text`: it had no caller.
+- **Kept, and why:**
+  - grokking phase-2 instruments (`order_parameter_compare`, `sheaf_order_parameter`, `logical_cells`, `sharpening`, `adjudicate_deep5`, `train_grokking_traces`): pre-registered, and their trace inputs are absent.
+  - DTBR `experiments`/`experiments_h3`: pre-registered H1/H3 runs.
+  - DTBR `write_report`'s unused `model_comparison` section: the committed `experiment_001_report.md` contains it.
+
+## Complexity hotspots (lizard CCN)
+
+| Function | before | after |
+|---|---|---|
+| `scaling_study.diagnostic_summary` | 31 | deleted |
+| `analysis/test_algorithmic_basin_theory.test_empirical_family_assignment` | 19 | deleted |
+| `survival_fit.fit_aft` | 19 | 12 |
+| `agents.sample` (DTBR) | 18 | `sample_agents` 7 + `_apply_correlations` 11 |
+| `distributions.sample_distribution` (DTBR) | 10 | 10 (now `match` + `assert_never`) |
+| green-hypercube `cli.sweep` | 9 | 4 |
+| green-hypercube `cli.m2_ladder_cmd` | 12 | 9 |
+| green-hypercube `cli.coupling` | 9 | 10 (one more condition from the file-name helper) |
+| `order_parameter_compare.render_markdown` | 75 | 75 (not touched, see below) |
+| `adjudicate_deep5.main` | 42 | 42 (not touched) |
+| vital-language `analyze_study.main` | 27 | 27 (not touched) |
+
+## Lint and type gate
+
+`./check.sh` runs three things:
+
+- `ruff check .` with the root `pyproject.toml`: C901 8, PLR1702 3, PLR0915 30, PLR0913 4, PLR0912 8, PLR0911 4, and the ANN, SIM, RET, PIE, UP, B, F, E and I rule groups.
+- `mypy --strict` on the files that pass it.
+- Every pytest suite.
+
+Legacy files are on a per-file ratchet under `[tool.ruff.lint.per-file-ignores]`. Each of the 81 files lists only the codes it breaks today. Remove entries as files are fixed and never add codes. The `STRICT` file lists in `check.sh` only grow.
+
+## Verified
+
+- `./check.sh`: ruff passes, mypy strict passes on 14 files, and the tests pass:
+  - DTBR: 37 before, 37 after.
+  - green-hypercube: 30 before, 30 after.
+  - vital-language: 6 before, 6 after.
+- I regenerated outputs from a baseline export and from this branch and diffed them, ignoring paths and timestamps:
+  - grokking: `beta_diagnostic`, `survival_fit`, `logical_cells` and `sheaf_order_parameter` print the same output. All committed figures are byte-identical, including the four from `phase1_figures.py`. `corrected_scaling_law` prints the same output except two empty "trace coverage" sections and a prose "workflow status" block, which were dropped.
+  - DTBR: `demo`, `run`, `scenario low_capacity` and `experiment001` (small N) give identical CSV, JSON, PNG and report output.
+  - green-hypercube on `configs/default.yaml`: `info`, `run`, `controls`, `coupling` (default, `--control --multivariate`, `--residual-reward --control --multivariate`), `sweep` and `m2-ladder` give identical CSVs and printed tables.
+  - tok: the toy pipeline and the validator give identical output.
+  - vital-language `probe_metrics_vs_vitality.py`: identical output on a synthetic study fixture. The other four loader scripts need model downloads and the uncommitted `study/` ratings, so I only parsed and linted them.
+- **Not verified:** anything that needs the absent traces, live APIs or the corpus (grokking phase 2, `train_grokking_traces`, green-hypercube live configs and `matched-genuine`, most vital-language scripts).
+
+## Remaining work
+
+- **Possible correctness bug (not fixed):** `survival_fit.select_runs` lists p=31 as censored, but `fit_aft` treats every row with a `grokking_epoch` as an event. p=31 therefore enters the fit as an exact event at tau=20000. The "-2.04" exponent in `SURVIVAL_FIT_RESULTS.md` probably does not reflect true censoring. Owner decision.
+- **Broken at baseline:** `grokking-scaling-theory/analysis/expanded_scaling_validation.py` (609 lines) needs an `examples/` tree that is not in the repo. Delete it, or restore its inputs (owner decision).
+- **Large untouched instruments:**
+  - `order_parameter_compare.py` (892 lines, `render_markdown` CC 75)
+  - `sheaf_order_parameter.py` (562)
+  - `experiments_h3.py` (558)
+  - `train_grokking_traces.py` (592)
+
+  Each is a pre-registered method record. Rewriting one needs its inputs, so the output can be diffed.
+- **green-hypercube `strategies.py`:** constructors take untyped `**params` from YAML (ruff ANN401). The next step is a pydantic union of strategy configs keyed by `kind`.
+- **vital-language `scripts/`:** most remaining LOC and ratchet entries. Each script defines its own `degen` template regex, and the regexes differ, so sharing them would change results.

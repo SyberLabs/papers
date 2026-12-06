@@ -53,9 +53,8 @@ Expected real-trace format (.npz):
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from scipy import optimize
@@ -102,7 +101,7 @@ def load_trace_npz(path: str | Path) -> TraceArrays:
 def project_pca(
     trace: TraceArrays,
     d: int = 64,
-    fit_epoch: Optional[int] = None,
+    fit_epoch: int | None = None,
 ) -> TraceArrays:
     """Project hidden states to ``d`` dims via PCA (PHASE2 4.4 scale control).
 
@@ -244,8 +243,8 @@ class CheckpointResult:
     degenerate: bool
     intra_class_fraction: float
     intra_class_fraction_shuffled: float
-    near_kernel_dim: Optional[int] = None
-    eigengap_p: Optional[float] = None
+    near_kernel_dim: int | None = None
+    eigengap_p: float | None = None
 
 
 def variant_b_checkpoint(
@@ -329,12 +328,12 @@ def compute_order_parameters(
     seed: int = 0,
     compute_spectrum: bool = False,
     spectrum_stride: int = 1,
-) -> Dict[str, np.ndarray]:
+) -> dict[str, np.ndarray]:
     """Full Variant B series (plus Variant A diagnostic) for one trace."""
     rng = np.random.default_rng(seed)
     shuffled = rng.permutation(trace.classes)
 
-    results: List[CheckpointResult] = []
+    results: list[CheckpointResult] = []
     for t in range(len(trace.epochs)):
         spectral = compute_spectrum and (t % spectrum_stride == 0)
         results.append(
@@ -378,7 +377,7 @@ def _logistic4(t: np.ndarray, lo: float, hi: float, t_half: float, width: float)
 
 def transition_details(
     epochs: np.ndarray, values: np.ndarray, r2_gate: float = 0.8
-) -> Tuple[Optional[float], float, float]:
+) -> tuple[float | None, float, float]:
     """Half-maximum epoch of a 4-parameter logistic fit (pre-registered
     timing metric), with fit diagnostics.
 
@@ -413,7 +412,7 @@ def transition_details(
 
 def transition_epoch(
     epochs: np.ndarray, values: np.ndarray, r2_gate: float = 0.8
-) -> Tuple[Optional[float], float]:
+) -> tuple[float | None, float]:
     """Backward-compatible wrapper around ``transition_details`` returning
     (t_half or None if unclassifiable, R^2)."""
     t_half, r2, _ = transition_details(epochs, values, r2_gate=r2_gate)
@@ -436,7 +435,7 @@ def synthetic_grokking_trace(
     noise: float = 0.05,
     seed: int = 0,
     collapse: bool = False,
-) -> Tuple[TraceArrays, float]:
+) -> tuple[TraceArrays, float]:
     """Planted-transition trajectory: example-specific representations
     interpolating to rule-class Fourier prototypes on a logistic schedule.
 
@@ -472,9 +471,9 @@ def synthetic_grokking_trace(
     return TraceArrays(epochs=epochs, hidden=hidden, classes=classes), t_star
 
 
-def run_synthetic_validation(seed: int = 0, verbose: bool = True) -> Dict[str, object]:
+def run_synthetic_validation(seed: int = 0, verbose: bool = True) -> dict[str, object]:
     """Run Gates 1-3. Returns a report dict; raises AssertionError on failure."""
-    report: Dict[str, object] = {}
+    report: dict[str, object] = {}
 
     # --- Gate 1 + 2: planted transition ---
     trace, t_star = synthetic_grokking_trace(seed=seed)

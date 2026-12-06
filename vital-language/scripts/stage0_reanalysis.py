@@ -9,7 +9,10 @@ strongly negative among clean passages, the advisor is wrong about the mechanism
 Also: recurrence_rate vs vitality within the clean subset (stuckness-confound
 test), and mean-surprisal vs semantic-volume as the 'novelty carrier'.
 """
-import os, re, sys
+import os
+import re
+import sys
+
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -55,6 +58,7 @@ def partial_corr(x, y, z):
 
 # embeddings for semantic volume
 from sentence_transformers import SentenceTransformer
+
 emb_model = SentenceTransformer("all-MiniLM-L6-v2")
 
 

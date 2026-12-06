@@ -7,10 +7,15 @@ Metrics tested vs the 33 existing ratings (ALL and CLEAN subset):
   - semantic x imagistic relationship: img-sem drift xcorr, and sem/img drift ratio
 Reference clean-subset correlations to beat: global_range +0.51, width -0.135.
 """
-import os, re, sys
+import os
+import re
+import sys
+
 import numpy as np
-import torch, open_clip
+import open_clip
+import torch
 from sentence_transformers import SentenceTransformer
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from vitality.metrics.soc_features import compute_soc
 from vitality.metrics.surface import tokenize_words

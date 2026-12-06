@@ -22,8 +22,7 @@ from ..config import Config
 from ..data.ingest import ingest
 from ..hypercube.builder import build_manifold
 from ..strategies import build_strategy
-from ..utils import get_logger
-from ..utils import make_rng
+from ..utils import get_logger, make_rng
 from ..validation.controls import make_null
 from .engine import run_episode, run_experiment
 

@@ -52,18 +52,17 @@ import argparse
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+from grokking_scaling_theory.logical_cells import d_logic_series, fourier_concentration
 from grokking_scaling_theory.sheaf_order_parameter import (
     TraceArrays,
+    compute_order_parameters,
     load_trace_npz,
     project_pca,
-    compute_order_parameters,
     transition_details,
 )
-from grokking_scaling_theory.logical_cells import d_logic_series, fourier_concentration
 
 W_FRAC = 0.10  # +/- 10% window, PHASE2 section 3 (fixed)
 R2_GATE = 0.8  # logistic-fit gate, PHASE2 section 3 (fixed)
@@ -109,11 +108,11 @@ def d_var_series(trace: TraceArrays) -> np.ndarray:
 @dataclass
 class OrderParamTiming:
     name: str
-    t_transition: Optional[float]
+    t_transition: float | None
     r2: float
     amplitude: float  # |hi - lo| of the fitted logistic (amendment 3: always reported)
-    within_W: Optional[bool]  # None if unclassifiable
-    rel_error: Optional[float]  # |t - tau| / tau, None if unclassifiable
+    within_W: bool | None  # None if unclassifiable
+    rel_error: float | None  # |t - tau| / tau, None if unclassifiable
     gated: bool = False  # True if degenerate-gated by amendment 4 item 6
 
 
@@ -123,10 +122,10 @@ class RunEvaluation:
     modulus: int
     seed: int
     tau: int
-    timings: Dict[str, OrderParamTiming]
+    timings: dict[str, OrderParamTiming]
     # Amendment 3, item 1: tau re-derived at the 95% threshold from the
     # stored val-accuracy series (None if series absent or never reaches 95).
-    tau95: Optional[int] = None
+    tau95: int | None = None
     # Amendment 4: D_logic family ceiling and final proposition coverage
     # (Fourier legs out of 8, QR out of 1) for the Fourier-vs-logical split.
     d_logic_ceiling: float = float("nan")
@@ -138,7 +137,7 @@ class RunEvaluation:
     # multi-layer (depth-arm) traces.
     fourier_conc_mean_final: float = float("nan")
     covered_any_canonical: bool = False
-    aux_layers: Dict[str, Dict[str, object]] = field(default_factory=dict)
+    aux_layers: dict[str, dict[str, object]] = field(default_factory=dict)
 
 
 def _timing(name: str, epochs: np.ndarray, values: np.ndarray, tau: int) -> OrderParamTiming:
@@ -178,14 +177,14 @@ def _timing_gated(
 
 
 def _aux_diagnostics(
-    npz_path: Path, trace: TraceArrays, tau: Optional[int]
-) -> Dict[str, Dict[str, object]]:
+    npz_path: Path, trace: TraceArrays, tau: int | None
+) -> dict[str, dict[str, object]]:
     """Per-aux-layer cell diagnostics for multi-layer (depth-arm) traces.
 
     Timing is computed only when tau exists; censored runs report
     dlogic_status = 'no-tau' but keep the structural diagnostics
     (amendment 5 item 2)."""
-    aux_layers: Dict[str, Dict[str, object]] = {}
+    aux_layers: dict[str, dict[str, object]] = {}
     raw = np.load(npz_path)
     if "epochs_aux" not in raw:
         return aux_layers
@@ -224,7 +223,7 @@ def _aux_diagnostics(
     return aux_layers
 
 
-def _tau_at_threshold(npz_path: Path, threshold: float) -> Optional[int]:
+def _tau_at_threshold(npz_path: Path, threshold: float) -> int | None:
     """First checkpoint epoch with val accuracy >= threshold, from the stored
     series (amendment 3, item 2). None if the series is absent or the
     threshold is never reached."""
@@ -249,7 +248,7 @@ def evaluate_trace(
     tau95 = _tau_at_threshold(npz_path, 95.0)
 
     trace = load_trace_npz(npz_path)
-    timings: Dict[str, OrderParamTiming] = {}
+    timings: dict[str, OrderParamTiming] = {}
 
     # Cell-formation diagnostics are computed for ALL runs, censored
     # included (amendment 5 item 2: cells may form without deployment).
@@ -317,8 +316,8 @@ def evaluate_trace(
 
 
 def _bootstrap_median_diff(
-    a: List[float], b: List[float], n_boot: int = 5000, seed: int = 0
-) -> Tuple[float, float, float]:
+    a: list[float], b: list[float], n_boot: int = 5000, seed: int = 0
+) -> tuple[float, float, float]:
     """(median(a) - median(b), bootstrap 95% CI of that difference)."""
     rng = np.random.default_rng(seed)
     da, db = np.array(a, dtype=float), np.array(b, dtype=float)
@@ -337,8 +336,8 @@ def _bootstrap_median_diff(
 
 
 def _bootstrap_median_ci(
-    values: List[float], n_boot: int = 5000, seed: int = 0
-) -> Tuple[float, float, float]:
+    values: list[float], n_boot: int = 5000, seed: int = 0
+) -> tuple[float, float, float]:
     if not values:
         return (float("nan"), float("nan"), float("nan"))
     rng = np.random.default_rng(seed)
@@ -363,9 +362,9 @@ class FamilySummary:
 
 
 def summarize(
-    evaluations: List[RunEvaluation],
+    evaluations: list[RunEvaluation],
     tau_of=None,
-) -> List[FamilySummary]:
+) -> list[FamilySummary]:
     """Family-level summaries of the primary estimand.
 
     ``tau_of`` selects the grok epoch per run: default is the primary tau
@@ -378,11 +377,11 @@ def summarize(
         tau_of = lambda e: e.tau  # noqa: E731
     op_names = ["D_var", "D_sheaf_B_raw", "D_sheaf_B_pca64", "lambda_gap_raw", "D_logic"]
     archs = sorted({e.arch for e in evaluations if e.tau != -1})
-    summaries: List[FamilySummary] = []
+    summaries: list[FamilySummary] = []
     for arch in archs:
         fam = [e for e in evaluations if e.arch == arch and e.tau != -1]
         for op in op_names:
-            rels: List[float] = []
+            rels: list[float] = []
             within = 0
             for e in fam:
                 tm = e.timings.get(op)
@@ -414,9 +413,9 @@ def summarize(
 
 
 def render_markdown(
-    evaluations: List[RunEvaluation], summaries: List[FamilySummary]
+    evaluations: list[RunEvaluation], summaries: list[FamilySummary]
 ) -> str:
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append("# Phase 2 Order-Parameter Results")
     lines.append("")
     lines.append(
@@ -690,7 +689,7 @@ def render_markdown(
     return "\n".join(lines)
 
 
-def _family(summaries: List[FamilySummary], arch: str, op: str) -> Optional[FamilySummary]:
+def _family(summaries: list[FamilySummary], arch: str, op: str) -> FamilySummary | None:
     for s in summaries:
         if s.arch == arch and s.op_name == op:
             return s
@@ -698,11 +697,11 @@ def _family(summaries: List[FamilySummary], arch: str, op: str) -> Optional[Fami
 
 
 def _paired_timing(
-    evaluations: List[RunEvaluation], arch: str, op_a: str, op_b: str
-) -> Tuple[List[float], List[float]]:
+    evaluations: list[RunEvaluation], arch: str, op_a: str, op_b: str
+) -> tuple[list[float], list[float]]:
     """(signed diffs t_a - t_b, |diff|/tau) over runs where both classify."""
-    diffs: List[float] = []
-    rels: List[float] = []
+    diffs: list[float] = []
+    rels: list[float] = []
     for e in evaluations:
         if e.arch != arch or e.tau == -1:
             continue
@@ -719,10 +718,10 @@ def _paired_timing(
 
 
 def _hypothesis_readout(
-    summaries: List[FamilySummary], evaluations: List[RunEvaluation]
+    summaries: list[FamilySummary], evaluations: list[RunEvaluation]
 ) -> str:
     archs = sorted({s.arch for s in summaries})
-    out: List[str] = []
+    out: list[str] = []
 
     # H1: D_sheaf_B times grokking in BOTH families. The REGISTERED family
     # rule (PHASE2 section 3) is: median timing error within W. That rule and
@@ -730,7 +729,7 @@ def _hypothesis_readout(
     # required a majority of runs individually within W; that was an
     # unregistered strengthening and is now reported separately as a
     # secondary robustness check, never as the verdict.
-    def times_grokking(arch: str, op: str) -> Optional[bool]:
+    def times_grokking(arch: str, op: str) -> bool | None:
         s = _family(summaries, arch, op)
         if s is None or s.n_total == 0:
             return None
@@ -738,7 +737,7 @@ def _hypothesis_readout(
             return False
         return s.median_rel_error <= W_FRAC  # registered rule: median only
 
-    def majority_within(arch: str, op: str) -> Optional[bool]:
+    def majority_within(arch: str, op: str) -> bool | None:
         # Secondary (unregistered, stricter) check: majority of ALL runs in
         # the family land individually within W. Reported for transparency.
         s = _family(summaries, arch, op)
@@ -853,7 +852,7 @@ def _hypothesis_readout(
 
 def run(
     trace_dir: Path,
-    out_path: Optional[Path] = None,
+    out_path: Path | None = None,
     spectrum_stride: int = 5,
 ) -> str:
     npzs = sorted(trace_dir.glob("trace_*.npz"))

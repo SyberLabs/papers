@@ -12,17 +12,17 @@ import json
 import os
 import sys
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from vitality.generation.model import load_model
-from vitality.generation.harness import SamplingParams, generate
 from vitality.generation.conditions import build_conditions
-from vitality.metrics.surface import compute_surface
+from vitality.generation.harness import SamplingParams, generate
+from vitality.generation.model import load_model
 from vitality.metrics.mfdfa import mfdfa
+from vitality.metrics.surface import compute_surface
 
 
 def main():
@@ -46,7 +46,7 @@ def main():
     print(f"[load] {cfg['model']} on {cfg['device']} ...", flush=True)
     model, tok = load_model(cfg["model"], cfg["device"])
 
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    run_id = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     out_dir = os.path.join(cfg["out_dir"], "smoke" if args.smoke else run_id)
     os.makedirs(out_dir, exist_ok=True)
     records = []

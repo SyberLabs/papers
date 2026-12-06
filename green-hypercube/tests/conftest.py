@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from greenhypercube.config import Config, DataConfig, ManifoldConfig
 from greenhypercube.data.ingest import ingest
 from greenhypercube.hypercube.builder import build_manifold

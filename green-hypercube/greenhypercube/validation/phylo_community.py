@@ -25,8 +25,7 @@ import pandas as pd
 
 from ..hypercube.manifold import Manifold
 from ..hypercube.phylo import clade_species_map, species_in_tree_mask
-from ..utils import get_logger
-from ..utils import RNG
+from ..utils import RNG, get_logger
 from .controls import effort_index
 from .residual import rank_residualize
 

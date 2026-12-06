@@ -239,7 +239,7 @@ def plot_sensitivity(ranking: pd.DataFrame, outdir: str, top: int = 17) -> str:
 # --------------------------------------------------------------------------- #
 
 
-def render_all(result: "Experiment001Result", outdir: str,
+def render_all(result: Experiment001Result, outdir: str,
                ranking: pd.DataFrame | None = None) -> list[str]:
     """Render every figure for a finished Experiment 001 run."""
     os.makedirs(outdir, exist_ok=True)

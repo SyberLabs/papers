@@ -12,7 +12,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-
 from dtbr_mc.behavior import get_model
 from dtbr_mc.config import AgentConfig, BehaviorWeights, EnvironmentConfig
 from dtbr_mc.experiments_h3 import (

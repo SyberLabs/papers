@@ -28,9 +28,10 @@ import json
 import os
 import random
 from collections import defaultdict
+from typing import Any
 
 
-def passage_uid(rec, run_tag):
+def passage_uid(rec: dict[str, Any], run_tag: str) -> str:
     h = hashlib.sha1(
         f"{run_tag}|{rec['prompt_id']}|{rec['seed']}|{rec['condition']}".encode()
     ).hexdigest()[:10]

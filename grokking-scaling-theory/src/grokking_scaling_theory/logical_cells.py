@@ -41,7 +41,6 @@ Usage
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -61,10 +60,10 @@ MAX_GROUP = 3          # section 4.1
 # ---------------------------------------------------------------------------
 
 
-def proposition_family(p: int, k_max: int = 4) -> Dict[str, np.ndarray]:
+def proposition_family(p: int, k_max: int = 4) -> dict[str, np.ndarray]:
     """Fixed proposition family: boolean masks over classes 0..p-1."""
     c = np.arange(p)
-    props: Dict[str, np.ndarray] = {}
+    props: dict[str, np.ndarray] = {}
     for k in range(1, k_max + 1):
         props[f"cos{k}+"] = np.cos(2.0 * np.pi * k * c / p) > 0
         props[f"sin{k}+"] = np.sin(2.0 * np.pi * k * c / p) > 0
@@ -75,7 +74,7 @@ def proposition_family(p: int, k_max: int = 4) -> Dict[str, np.ndarray]:
     return props
 
 
-def family_ceiling(props: Dict[str, np.ndarray], classes: np.ndarray) -> float:
+def family_ceiling(props: dict[str, np.ndarray], classes: np.ndarray) -> float:
     """Fraction of examples whose class has a UNIQUE proposition signature.
 
     Computed from the family alone (no activations): this is the maximum
@@ -117,7 +116,7 @@ class CheckpointLogic:
     epoch: int
     d_logic_raw: float
     d_logic: float  # ceiling-normalized
-    covered: Dict[str, bool]
+    covered: dict[str, bool]
     n_informative_units: int
     # Diagnostic (no threshold involved): the best two-sided purity any
     # (unit, proposition) pair attains, i.e. max over pairs of
@@ -129,7 +128,7 @@ class CheckpointLogic:
 
 def _informative_units(
     states: np.ndarray, member: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray, float]:
+) -> tuple[np.ndarray, np.ndarray, float]:
     """Units informative for one proposition (amendment 4 item 3).
 
     ``member``: boolean example mask (P side). Returns (unit_indices, signs,
@@ -180,7 +179,7 @@ def conclusive_group(
     signs: np.ndarray,
     target: float = BALANCED_ACC_TARGET,
     max_group: int = MAX_GROUP,
-) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+) -> tuple[np.ndarray, np.ndarray] | None:
     """Greedy conclusive group (amendment 4 item 4): best single informative
     unit, else the top-``max_group`` units by individual balanced accuracy
     as a majority-vote group. None if the target is unattainable."""
@@ -208,7 +207,7 @@ def checkpoint_logic(
     X: np.ndarray,
     classes: np.ndarray,
     epoch: int,
-    props: Dict[str, np.ndarray],
+    props: dict[str, np.ndarray],
     ceiling: float,
     target: float = BALANCED_ACC_TARGET,
 ) -> CheckpointLogic:
@@ -216,7 +215,7 @@ def checkpoint_logic(
     states = unit_states(X)
     N, p = len(classes), len(next(iter(props.values())))
 
-    covered: Dict[str, bool] = {}
+    covered: dict[str, bool] = {}
     n_info = 0
     max_purity = 0.0
     # candidate class sets per example start as all classes
@@ -262,7 +261,7 @@ def d_logic_series(
     trace: TraceArrays,
     k_max: int = 4,
     target: float = BALANCED_ACC_TARGET,
-) -> Dict[str, np.ndarray]:
+) -> dict[str, np.ndarray]:
     """D_logic over all checkpoints of one trace (amendment 4 primary
     measurement). Returns epochs, raw and normalized series, ceiling, and
     per-leg coverage counts (Fourier vs QR) for the split report."""
@@ -299,7 +298,7 @@ def d_logic_series(
 # ---------------------------------------------------------------------------
 
 
-def fourier_concentration(X: np.ndarray, classes: np.ndarray) -> Dict[str, float]:
+def fourier_concentration(X: np.ndarray, classes: np.ndarray) -> dict[str, float]:
     """Class-profile Fourier concentration of a layer (amendment 5, D3).
 
     For each unit, form the class-conditional mean activation profile
@@ -352,7 +351,7 @@ def _planted_logic_trace(
     seed: int = 0,
     fourier_only: bool = False,
     units_per_prop: int = 3,
-) -> Tuple[TraceArrays, float]:
+) -> tuple[TraceArrays, float]:
     """Trace whose units come to encode the proposition family on a planted
     fast-onset schedule: s = 0 before t_star, linear ramp to 1 over
     ramp_frac of the span. Returns (trace, true half-maximum of the
@@ -392,9 +391,9 @@ def _planted_logic_trace(
     return TraceArrays(epochs=epochs, hidden=hidden, classes=classes), t_true
 
 
-def run_validation_gates(seed: int = 0, verbose: bool = True) -> Dict[str, object]:
+def run_validation_gates(seed: int = 0, verbose: bool = True) -> dict[str, object]:
     """Gates L1-L3. Raises AssertionError on failure."""
-    report: Dict[str, object] = {}
+    report: dict[str, object] = {}
 
     # --- L1: planted decidable code ---
     trace, t_star = _planted_logic_trace(seed=seed)

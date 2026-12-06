@@ -7,11 +7,10 @@ summaries preserve the research-only claims.
 
 from __future__ import annotations
 
-import json
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
-
 
 ROOT = Path(__file__).resolve().parents[1]
 

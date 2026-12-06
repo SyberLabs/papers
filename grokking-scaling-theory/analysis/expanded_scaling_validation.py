@@ -11,9 +11,8 @@ This script does four things:
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List
 
 import numpy as np
 import pandas as pd

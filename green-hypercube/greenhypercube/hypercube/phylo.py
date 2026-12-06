@@ -26,7 +26,7 @@ class _Node:
     def __init__(self) -> None:
         self.name: str | None = None
         self.length: float = 1.0
-        self.children: list["_Node"] = []
+        self.children: list[_Node] = []
 
 
 def parse_newick(text: str) -> _Node:

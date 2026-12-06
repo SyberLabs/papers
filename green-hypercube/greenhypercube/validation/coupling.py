@@ -33,8 +33,7 @@ import pandas as pd
 from scipy.stats import rankdata, spearmanr
 
 from ..hypercube.manifold import Manifold
-from ..utils import get_logger
-from ..utils import RNG
+from ..utils import RNG, get_logger
 from .residual import depth_correlation, rank_residualize
 
 log = get_logger("validation.coupling")

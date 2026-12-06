@@ -103,7 +103,7 @@ class Experiment001Result:
     sweeps_1d: pd.DataFrame             # tidy: variable, value, metrics
     outcome_distribution: pd.DataFrame  # tidy: variable, value, outcome, fraction
     interactions: pd.DataFrame          # tidy: lever, ic_level, value, expected_harm, mean_intervention
-    h1: "H1Result"
+    h1: H1Result
     extra: dict = field(default_factory=dict)
 
 

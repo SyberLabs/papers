@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pandas as pd
-
 from greenhypercube.validation.m2_analysis import paired_genuine_component
 
 

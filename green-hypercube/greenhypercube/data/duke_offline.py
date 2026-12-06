@@ -54,7 +54,7 @@ def chemicals_for_names(external_dir: str | Path, name_to_id: dict[str, int]) ->
     uses Duke's CHEMCLASS when usable, else a keyword guess from the name.
     """
     tax = load_taxonomy(external_dir)
-    name_lower_to_fnf = {n.lower(): f for n, f in zip(tax["scientific_name"], tax["fnfnum"])}
+    name_lower_to_fnf = {n.lower(): f for n, f in zip(tax["scientific_name"], tax["fnfnum"], strict=True)}
     pool_fnf = {}
     for name, sid in name_to_id.items():
         f = name_lower_to_fnf.get(str(name).strip().lower())
@@ -75,13 +75,13 @@ def chemicals_for_names(external_dir: str | Path, name_to_id: dict[str, int]) ->
 
     rows = []
     for _, r in farm.iterrows():
-        sid = pool_fnf.get(int(r["FNFNUM"]))
-        if sid is None:
+        species = pool_fnf.get(int(r["FNFNUM"]))
+        if species is None:
             continue
         chem = str(r["CHEM"]).strip()
         if not chem or chem.lower() == "nan":
             continue
-        rows.append({"species_id": sid, "chemical": chem,
+        rows.append({"species_id": species, "chemical": chem,
                      "chem_class": duke._guess_class(chem), "amount": 1.0})
     out = pd.DataFrame(rows, columns=schema.TABLES["chemicals"]).drop_duplicates()
     log.info("Duke(full): %d chemical rows for %d/%d pool species",

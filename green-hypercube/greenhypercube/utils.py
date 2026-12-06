@@ -36,7 +36,7 @@ log = get_logger("cache")
 class ParquetCache:
     """A directory of named Parquet tables plus newick text files."""
 
-    def __init__(self, cache_dir: str | Path):
+    def __init__(self, cache_dir: str | Path) -> None:
         self.dir = Path(cache_dir)
         self.dir.mkdir(parents=True, exist_ok=True)
 

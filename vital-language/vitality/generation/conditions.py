@@ -18,13 +18,11 @@ varying factor is the C_t stream (and, for prompt_only, the instruction text).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
-
-import numpy as np
 
 from ..modulation.logit_injector import LogitModulator, ModulationConfig
-from ..modulation.signals import make_signal, sample_stream, OrnsteinUhlenbeck
+from ..modulation.signals import OrnsteinUhlenbeck, make_signal, sample_stream
 from .harness import SamplingParams
 
 MULTIFRACTAL_INSTRUCTION = (
@@ -39,7 +37,7 @@ MULTIFRACTAL_INSTRUCTION = (
 class Condition:
     name: str
     sampling: SamplingParams
-    make_modulator: Callable[[], Optional[LogitModulator]]
+    make_modulator: Callable[[], LogitModulator | None]
     prompt_prefix: str = ""
 
 

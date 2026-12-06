@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import numpy as np
-
 from greenhypercube.config import DataConfig, ManifoldConfig
 from greenhypercube.data.ingest import ingest
 from greenhypercube.hypercube.builder import build_manifold
+from greenhypercube.utils import make_rng
 from greenhypercube.validation.multivariate import (
     measure_multivariate_coupling,
     rank_partial_r2,
 )
-from greenhypercube.utils import make_rng
 
 N = 90
 

@@ -4,7 +4,9 @@ felt vitality better than surprisal-width did (-0.51)?
 Computes recurrence metrics on every rated passage (need its text -> reload runs)
 and correlates each against vitality ratings.
 """
-import os, sys
+import os
+import sys
+
 import numpy as np
 from sentence_transformers import SentenceTransformer
 

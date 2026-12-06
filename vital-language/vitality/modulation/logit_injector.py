@@ -20,13 +20,12 @@ Design decisions that matter:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
 
 import numpy as np
 import torch
 
-from .signals import Signal, NullSignal
+from .signals import NullSignal, Signal
 
 
 @dataclass
@@ -49,9 +48,9 @@ class LogitModulator:
 
     def __init__(
         self,
-        signal: Optional[Signal] = None,
-        config: Optional[ModulationConfig] = None,
-        motif_token_ids: Optional[torch.Tensor] = None,
+        signal: Signal | None = None,
+        config: ModulationConfig | None = None,
+        motif_token_ids: torch.Tensor | None = None,
     ):
         self.signal = signal if signal is not None else NullSignal()
         self.cfg = config if config is not None else ModulationConfig()

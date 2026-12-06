@@ -18,19 +18,22 @@ Proxy outcome (NOT human truth): global_range & drift (clean subset), and the
 degeneracy rate per condition. Honest framing: a proxy test that sets up the
 human study, not a substitute for it.
 """
-import json, os, re, sys
-from datetime import datetime, timezone
+import json
+import os
+import re
+import sys
+from datetime import UTC, datetime
 
 import numpy as np
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from vitality.generation.model import load_model
-from vitality.generation.harness import SamplingParams, generate
+from sentence_transformers import SentenceTransformer
 from vitality.generation.conditions import build_conditions
+from vitality.generation.harness import SamplingParams, generate
+from vitality.generation.model import load_model
 from vitality.metrics.recurrence import compute_recurrence
 from vitality.metrics.surface import tokenize_words
-from sentence_transformers import SentenceTransformer
 
 SCAFFOLD = ("I am one person, and I remember as I go. Everything I say stays "
             "tied to a single life — mine — carried forward by one voice that "
@@ -57,7 +60,7 @@ def main():
     m = cfg["modulation"]
 
     out_dir = os.path.join("outputs",
-                           "agency_" + datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S"))
+                           "agency_" + datetime.now(UTC).strftime("%Y%m%d_%H%M%S"))
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "agency.jsonl")
     recs = []

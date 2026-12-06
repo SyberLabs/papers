@@ -9,20 +9,19 @@ import pandas as pd
 from ..config import Config, StrategyConfig
 from ..data.ingest import ingest
 from ..hypercube.builder import build_manifold
-from ..utils import get_logger
-from .stratified import measure_depth_stratified_coupling
-from .multivariate import measure_depth_stratified_multivariate
+from ..utils import get_logger, make_rng
 from .m2_analysis import (
+    TOST_DELTA_AUDC,
+    TOST_DELTA_RATIONALE,
+    high_doc_eco_decomposition,
+    high_documentation_stratified_summary,
     paired_genuine_component,
     stratified_bin_diagnostics,
     stratified_fp_from_table,
     stratified_reference_grid,
-    high_documentation_stratified_summary,
-    high_doc_eco_decomposition,
-    TOST_DELTA_AUDC,
-    TOST_DELTA_RATIONALE,
 )
-from ..utils import make_rng
+from .multivariate import measure_depth_stratified_multivariate
+from .stratified import measure_depth_stratified_coupling
 
 log = get_logger("validation.m2_ladder")
 

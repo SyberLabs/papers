@@ -1,11 +1,17 @@
 """Does the PHONETIC channel separate Joyce (predicted 'phonetic whirlpool') from
 conventional prose, where the imagistic channel did NOT? English-only corpus.
 Multi-window for robustness. Includes a machine-output sample (dead channel?)."""
-import glob, os, re, sys
+import glob
+import os
+import re
+import sys
+
 import numpy as np
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from vitality.metrics.phonetic import compute_phonetic
 import json
+
+from vitality.metrics.phonetic import compute_phonetic
 
 
 def strip_g(t):

@@ -17,19 +17,26 @@ import numpy as np
 import pandas as pd
 import typer
 
+from .analysis.figures import (
+    plot_coupling,
+    plot_discovery_curves,
+    plot_m2_advantage,
+    plot_multivariate_coupling,
+    plot_null_controls,
+    plot_sensitivity,
+    plot_summary_bars,
+)
 from .config import Config
-from .data.ingest import ingest
 from .data import schema
+from .data.ingest import ingest
 from .hypercube.builder import build_manifold
-from .simulation.study import run_study, run_controls
 from .simulation.metrics import aggregate, summarize
+from .simulation.study import run_controls, run_study
+from .utils import get_logger, make_rng
 from .validation.controls import NULLS, null_advantage_table
 from .validation.coupling import measure_coupling
 from .validation.multivariate import measure_multivariate_coupling
 from .validation.phylo_community import measure_phylo_community
-from .utils import make_rng
-from .analysis.figures import plot_discovery_curves, plot_summary_bars, plot_sensitivity, plot_null_controls, plot_coupling, plot_multivariate_coupling, plot_m2_advantage
-from .utils import get_logger
 
 app = typer.Typer(add_completion=False, help="Searching the Green Hypercube.")
 log = get_logger("cli")
@@ -374,8 +381,8 @@ def matched_genuine_cmd(
     output: str = typer.Option("results/p8_matched_genuine", help="Output directory."),
 ):
     """P8: M2 genuine component at matched reward_top_frac (sensory TOST re-test)."""
-    from .validation.m2_matched import run_matched_genuine_batch, summarize_matched_genuine
     from .validation.m2_analysis import TOST_DELTA_AUDC, TOST_DELTA_RATIONALE
+    from .validation.m2_matched import run_matched_genuine_batch, summarize_matched_genuine
 
     out_dir = Path(output)
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -61,7 +61,7 @@ def quantile(cfg: Distribution, u: np.ndarray) -> np.ndarray:
             raise ValueError("quantile not supported for mixtures")
         case _:
             assert_never(cfg)
-    return np.clip(x, *cfg.clip)
+    return np.asarray(np.clip(x, *cfg.clip), dtype=float)
 
 
 def correlated_uniforms(corr: np.ndarray, n: int, rng: np.random.Generator) -> np.ndarray:
@@ -70,7 +70,7 @@ def correlated_uniforms(corr: np.ndarray, n: int, rng: np.random.Generator) -> n
     psd = vecs @ np.diag(np.clip(vals, 1e-8, None)) @ vecs.T
     dinv = np.diag(1.0 / np.sqrt(np.diag(psd)))
     chol = np.linalg.cholesky(dinv @ psd @ dinv)
-    return stats.norm.cdf(rng.standard_normal(size=(n, corr.shape[0])) @ chol.T)
+    return np.asarray(stats.norm.cdf(rng.standard_normal(size=(n, corr.shape[0])) @ chol.T))
 
 
 def _apply_correlations(cfg: AgentConfig, cols: dict[str, np.ndarray], n: int, rng: np.random.Generator) -> None:

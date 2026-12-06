@@ -48,11 +48,11 @@ def map_outcomes(intervention: np.ndarray, thresholds: OutcomeThresholds) -> np.
     inner = [thresholds.avoid, thresholds.observe, thresholds.preserve, thresholds.investigate]
     idx = np.digitize(intervention, inner, right=False)
     labels = np.asarray(thresholds.labels, dtype=object)
-    return labels[idx]
+    return np.asarray(labels[idx])
 
 
 class Simulator:
-    def __init__(self, config: SimulationConfig):
+    def __init__(self, config: SimulationConfig) -> None:
         self.config = config
 
     def sample(

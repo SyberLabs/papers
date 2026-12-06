@@ -15,16 +15,16 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 import typer
 
+from dtbr_mc import visualization as viz
 from dtbr_mc.config import ExperimentConfig, SimulationConfig
 from dtbr_mc.experiments import run_experiment_001, sensitivity_analysis
 from dtbr_mc.metrics import compute_metrics
 from dtbr_mc.simulation import Simulator
-from dtbr_mc import visualization as viz
 
 app = typer.Typer(add_completion=False, help="Deep-Time Behavioral Risk Monte Carlo simulator.")
 
@@ -40,7 +40,7 @@ def _ensure(outdir: str) -> str:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    return datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 def _fmt(x: float, n: int = 4) -> str:

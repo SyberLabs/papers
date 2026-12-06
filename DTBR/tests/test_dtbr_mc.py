@@ -12,7 +12,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-
 from dtbr_mc.behavior import BEHAVIOR_MODELS, get_model, register_model
 from dtbr_mc.config import (
     AGENT_VARIABLE_NAMES,
@@ -28,7 +27,6 @@ from dtbr_mc.experiments import run_experiment_001, sensitivity_analysis
 from dtbr_mc.metrics import compute_metrics, point_metrics
 from dtbr_mc.sampling import sample_agents, sample_environment
 from dtbr_mc.simulation import Simulator, map_outcomes
-
 
 # --------------------------------------------------------------------------- #
 # sampling

@@ -23,8 +23,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from vitality.metrics.signals_from_text import sentence_length_series
 from vitality.metrics.mfdfa import mfdfa
+from vitality.metrics.signals_from_text import sentence_length_series
 
 CORPUS = {
     "ulysses (Joyce, SOC)": "corpus/ulysses.txt",

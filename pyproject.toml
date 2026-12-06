@@ -1,0 +1,118 @@
+# Repo-wide lint and type gates for agent-written code. Run: ./check.sh
+# Never raise a threshold to pass; refactor. Legacy files that still exceed a
+# limit are listed under per-file-ignores (the ratchet) and may only shrink.
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["**/data_cache", "**/outputs*"]
+
+[tool.ruff.lint]
+preview = true  # PLR1702 is a preview rule
+explicit-preview-rules = true
+select = ["C901", "PLR1702", "PLR0915", "PLR0913", "PLR0912", "PLR0911",
+          "ANN", "SIM", "RET", "PIE", "UP", "B", "F", "E", "I"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-nested-blocks = 3
+max-statements = 30
+max-args = 4
+max-branches = 8
+max-returns = 4
+
+[tool.ruff.lint.per-file-ignores]
+# Tests may relax size limits only, not types.
+"**/tests/**" = ["PLR0915", "PLR0913"]
+
+# Ratchet: legacy files and the rules they still break. Shrink these lists; never grow them.
+"DTBR/dtbr_mc/behavior.py" = ["PLR0915"]
+"DTBR/dtbr_mc/experiments.py" = ["ANN202", "C901", "E702", "PLR0912", "PLR0913", "PLR0915"]
+"DTBR/dtbr_mc/experiments_h3.py" = ["ANN001", "ANN202", "C901", "E501", "E702", "PLR0912", "PLR0913", "PLR0915"]
+"DTBR/dtbr_mc/main.py" = ["ANN001", "ANN201", "C901", "PLR0913", "PLR0915"]
+"DTBR/dtbr_mc/metrics.py" = ["ANN001", "ANN202", "B023", "PLR0915"]
+"DTBR/dtbr_mc/visualization.py" = ["B905", "E501"]
+"DTBR/tests/test_dtbr_mc.py" = ["ANN001", "ANN201", "ANN202", "E702"]
+"DTBR/tests/test_funnel_h3.py" = ["ANN001", "ANN201", "ANN202", "E702"]
+"green-hypercube/greenhypercube/analysis/figures.py" = ["B905"]
+"green-hypercube/greenhypercube/cli.py" = ["ANN201", "ANN202", "PLR0913", "PLR0915"]
+"green-hypercube/greenhypercube/data/chembl.py" = ["ANN001", "ANN202", "C901", "PLR0911", "PLR0915", "PLR1702"]
+"green-hypercube/greenhypercube/data/globi.py" = ["C901", "PLR0912", "PLR1702"]
+"green-hypercube/greenhypercube/data/ingest.py" = ["B905"]
+"green-hypercube/greenhypercube/data/lotus.py" = ["ANN001", "B905"]
+"green-hypercube/greenhypercube/data/naeb.py" = ["B905", "RET504"]
+"green-hypercube/greenhypercube/data/opentree.py" = ["B905"]
+"green-hypercube/greenhypercube/data/sample.py" = ["C901", "PLR0912", "PLR0915"]
+"green-hypercube/greenhypercube/hypercube/builder.py" = ["B905", "C901", "PLR0912", "PLR0913", "PLR1702"]
+"green-hypercube/greenhypercube/hypercube/phylo.py" = ["C901", "RET504"]
+"green-hypercube/greenhypercube/simulation/engine.py" = ["ANN001", "PLR0913"]
+"green-hypercube/greenhypercube/simulation/environment.py" = ["ANN204"]
+"green-hypercube/greenhypercube/simulation/study.py" = ["ANN001", "ANN202", "PLR0913"]
+"green-hypercube/greenhypercube/strategies.py" = ["ANN401", "PLR0913"]
+"green-hypercube/greenhypercube/validation/controls.py" = ["SIM105"]
+"green-hypercube/greenhypercube/validation/coupling.py" = ["C901", "PLR0912", "PLR0913", "PLR0915"]
+"green-hypercube/greenhypercube/validation/m2_analysis.py" = ["PLR0913"]
+"green-hypercube/greenhypercube/validation/multivariate.py" = ["B023", "C901", "PLR0911", "PLR0913", "PLR0915"]
+"green-hypercube/greenhypercube/validation/phylo_community.py" = ["B007", "F841", "PLR0913"]
+"green-hypercube/greenhypercube/validation/stratified.py" = ["C901", "PLR0912", "PLR0913", "PLR0915", "SIM108"]
+"green-hypercube/tests/conftest.py" = ["ANN001", "ANN201"]
+"green-hypercube/tests/test_coupling.py" = ["ANN001", "ANN201", "ANN202"]
+"green-hypercube/tests/test_m2_analysis.py" = ["ANN201"]
+"green-hypercube/tests/test_m2_ladder.py" = ["ANN001", "ANN201", "ANN202"]
+"green-hypercube/tests/test_multivariate.py" = ["ANN001", "ANN201", "ANN202"]
+"green-hypercube/tests/test_phylo.py" = ["ANN201"]
+"green-hypercube/tests/test_phylo_community.py" = ["ANN001", "ANN201", "ANN202"]
+"green-hypercube/tests/test_pipeline.py" = ["ANN001", "ANN201"]
+"green-hypercube/tests/test_residual.py" = ["ANN201"]
+"green-hypercube/tests/test_strategies.py" = ["ANN001", "ANN201", "ANN202"]
+"green-hypercube/tests/test_validation.py" = ["ANN001", "ANN201", "ANN202"]
+"grokking-scaling-theory/analysis/expanded_scaling_validation.py" = ["B007", "E501", "PLR0913"]
+"grokking-scaling-theory/analysis/phase1_figures.py" = ["E501", "PLR0913", "PLR0915"]
+"grokking-scaling-theory/scripts/adjudicate_deep5.py" = ["C901", "F841", "PLR0912", "PLR0915"]
+"grokking-scaling-theory/scripts/train_grokking_traces.py" = ["ANN001", "ANN202", "ANN204", "C901", "PLR0911", "PLR0915"]
+"grokking-scaling-theory/src/grokking_scaling_theory/logical_cells.py" = ["PLR0913", "PLR0915"]
+"grokking-scaling-theory/src/grokking_scaling_theory/order_parameter_compare.py" = ["ANN001", "C901", "E501", "PLR0912", "PLR0915", "PLR1702", "SIM108"]
+"grokking-scaling-theory/src/grokking_scaling_theory/sharpening.py" = ["F841", "PLR0913", "PLR0915", "PLR1702"]
+"grokking-scaling-theory/src/grokking_scaling_theory/sheaf_order_parameter.py" = ["PLR0913", "PLR0915", "SIM108"]
+"grokking-scaling-theory/src/grokking_scaling_theory/survival_fit.py" = ["PLR0913"]
+"vital-language/experiments/frontier_imitation/analyze2.py" = ["ANN001", "ANN201", "E402", "E501", "E702", "SIM115"]
+"vital-language/scripts/agency_test.py" = ["ANN001", "ANN201", "PLR1702", "SIM115"]
+"vital-language/scripts/analyze_eps_trend.py" = ["ANN001", "ANN201", "ANN202", "C901", "E702", "PLR0912", "PLR0915", "SIM102", "SIM115"]
+"vital-language/scripts/analyze_longrun.py" = ["ANN001", "ANN201", "E702", "PLR0915", "SIM115", "UP031"]
+"vital-language/scripts/analyze_study.py" = ["ANN201", "C901", "E731", "PLR0912", "PLR0915", "SIM115"]
+"vital-language/scripts/analyze_sweep.py" = ["ANN001", "ANN201", "ANN202", "B905", "E702", "PLR0915", "SIM115"]
+"vital-language/scripts/benchmark_literary.py" = ["ANN201", "SIM115"]
+"vital-language/scripts/focused_long_run.py" = ["ANN001", "ANN201", "E702", "PLR0915", "PLR1702"]
+"vital-language/scripts/probe_metrics_vs_vitality.py" = ["ANN001", "ANN201", "B905"]
+"vital-language/scripts/run_experiment.py" = ["ANN201", "PLR0915"]
+"vital-language/scripts/stage0_reanalysis.py" = ["ANN001", "ANN201", "E402"]
+"vital-language/scripts/sweep_eps.py" = ["ANN001", "ANN201", "ANN202", "C901", "PLR0915", "PLR1702"]
+"vital-language/scripts/test_advance_vs_vitality.py" = ["ANN001", "ANN201", "E702"]
+"vital-language/scripts/test_imagistic.py" = ["ANN001", "ANN201", "E702", "SIM115"]
+"vital-language/scripts/test_literary_metrics_vs_ratings.py" = ["ANN001", "ANN201", "E702"]
+"vital-language/scripts/test_phonetic.py" = ["ANN001", "ANN201", "E701", "E702", "SIM115"]
+"vital-language/scripts/test_recurrence_vs_vitality.py" = ["ANN001", "ANN201"]
+"vital-language/scripts/test_soc_features.py" = ["ANN001", "ANN201", "E501", "E701", "SIM115"]
+"vital-language/tests/test_core.py" = ["ANN001", "ANN201", "ANN202"]
+"vital-language/vitality/generation/conditions.py" = ["ANN003", "ANN202", "PLR0913"]
+"vital-language/vitality/generation/harness.py" = ["ANN001", "PLR0913", "PLR0915"]
+"vital-language/vitality/generation/model.py" = ["ANN201"]
+"vital-language/vitality/metrics/advance.py" = ["ANN001", "ANN201", "ANN202", "E501", "E702", "PLR0913"]
+"vital-language/vitality/metrics/coherence.py" = ["ANN001", "ANN202", "PLR0913"]
+"vital-language/vitality/metrics/mfdfa.py" = ["C901", "PLR0912", "PLR0913", "PLR0915"]
+"vital-language/vitality/metrics/phonetic.py" = ["ANN001", "ANN201", "ANN202", "C901", "PLR0912", "PLR1702"]
+"vital-language/vitality/metrics/recurrence.py" = ["ANN001", "ANN201", "ANN202", "E702", "PLR0913"]
+"vital-language/vitality/metrics/soc_features.py" = ["ANN001", "ANN201", "E702"]
+"vital-language/vitality/modulation/logit_injector.py" = ["ANN204"]
+"vital-language/vitality/modulation/signals.py" = ["ANN003", "B905"]
+"vital-language/vitality/study/build_study.py" = ["ANN201", "C901", "PLR0912", "PLR0915", "PLR1702", "SIM115"]
+"vital-language/vitality/study/rate_cli.py" = ["ANN001", "ANN201", "C901", "E702", "PLR1702", "SIM108", "SIM115"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+follow_imports = "silent"

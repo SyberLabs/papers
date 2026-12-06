@@ -27,8 +27,8 @@ other) can be reinstated by registering a different model.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Literal, assert_never
 
 import numpy as np
@@ -85,10 +85,12 @@ def register_model(name: str) -> Callable[[BehaviorModel], BehaviorModel]:
 
 
 def _clip(x: np.ndarray) -> np.ndarray:
-    return np.clip(x, 0.0, 1.0)
+    return np.asarray(np.clip(x, 0.0, 1.0), dtype=float)
 
 
-def _common(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights):
+def _common(
+    a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Shared intermediates used by all models."""
     p_encounter = _clip(
         w.enc_visibility * e["visibility"].to_numpy()
@@ -124,33 +126,36 @@ def _drive(a: pd.DataFrame, w: BehaviorWeights, curiosity: np.ndarray) -> np.nda
     )
 
 
-def _additive(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights, *, backfire: bool, linear: bool) -> BehaviorResult:
+Additive = Literal["baseline", "backfire", "linear"]
+
+
+def _additive(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights, variant: Additive) -> BehaviorResult:
     p_encounter, comprehension, curiosity, mystery = _common(a, e, w)
-    if backfire:
+    if variant == "backfire":
         curiosity = _clip(curiosity + w.backfire_strength * a["prestige_sensitivity"].to_numpy() * mystery)
     caution = _caution(a, e, w, comprehension)
     drive = _drive(a, w, curiosity)
-    intervention = _clip(drive - caution) if linear else _clip(drive * (1.0 - caution))
+    intervention = _clip(drive - caution) if variant == "linear" else _clip(drive * (1.0 - caution))
     return BehaviorResult(p_encounter, comprehension, curiosity, caution, drive, intervention, mystery)
 
 
 @register_model("baseline")
 def baseline_model(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights) -> BehaviorResult:
     """Caution is a pure multiplicative brake: ``intervention = drive * (1 - caution)``."""
-    return _additive(a, e, w, backfire=False, linear=False)
+    return _additive(a, e, w, "baseline")
 
 
 @register_model("backfire")
 def backfire_model(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights) -> BehaviorResult:
     """Alternative hypothesis: curiosity gains ``backfire_strength * prestige_sensitivity
     * mystery``, so a loud but incomprehensible warning can attract explorers."""
-    return _additive(a, e, w, backfire=True, linear=False)
+    return _additive(a, e, w, "backfire")
 
 
 @register_model("linear")
 def linear_model(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights) -> BehaviorResult:
     """Robustness variant with an additive brake: ``intervention = drive - caution``."""
-    return _additive(a, e, w, backfire=False, linear=True)
+    return _additive(a, e, w, "linear")
 
 
 # --------------------------------------------------------------------------- #
@@ -174,7 +179,7 @@ def _link(eu: np.ndarray, theta: np.ndarray, gain: float, form: IntentForm) -> n
     z = gain * (eu - theta)
     match form:
         case "logistic":
-            return 1.0 / (1.0 + np.exp(-z))
+            return np.asarray(1.0 / (1.0 + np.exp(-z)))
         case "piecewise":  # linear ramp through (theta, 0.5)
             return _clip(0.5 + 0.5 * z)
         case _:
@@ -182,8 +187,11 @@ def _link(eu: np.ndarray, theta: np.ndarray, gain: float, form: IntentForm) -> n
 
 
 def _funnel_core(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights, form: IntentForm) -> BehaviorResult:
-    g = lambda k: e[k].to_numpy()
-    h = lambda k: a[k].to_numpy()
+    def g(k: str) -> np.ndarray:
+        return np.asarray(e[k].to_numpy(), dtype=float)
+
+    def h(k: str) -> np.ndarray:
+        return np.asarray(a[k].to_numpy(), dtype=float)
 
     # -- encounter / notice ------------------------------------------------- #
     p_encounter = _clip(w.enc_visibility * g("visibility") + w.enc_accessibility * g("accessibility"))

@@ -12,7 +12,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-
 OUTPUT_PATH = Path(__file__).resolve().parent / "generated" / "toy_reference_run_v0.json"
 
 

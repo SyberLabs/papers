@@ -15,8 +15,7 @@ from tqdm import tqdm
 from ..config import Config
 from ..hypercube.manifold import Manifold
 from ..strategies import build_strategy
-from ..utils import get_logger
-from ..utils import make_rng
+from ..utils import get_logger, make_rng
 from .environment import Environment
 from .metrics import EpisodeResult
 

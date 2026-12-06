@@ -3,10 +3,13 @@
 Lispector HIGH (where global_range ranked her middling), and does
 perception-abstraction oscillation separate SOC from Austen?
 """
-import os, re, sys
+import os
+import re
+import sys
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from vitality.metrics.soc_features import compute_soc
 from sentence_transformers import SentenceTransformer
+from vitality.metrics.soc_features import compute_soc
 
 
 def strip_g(t):
@@ -58,5 +61,5 @@ print(f"  Lispector bounded_agitation ({liz_m.bounded_agitation:.3f}) vs "
 print(f"  Lispector pa_oscillation ({liz_m.pa_oscillation_std:.3f}) vs "
       f"Austen ({aus_m.pa_oscillation_std:.3f}): "
       f"{'LISPECTOR HIGHER (good)' if liz_m.pa_oscillation_std > aus_m.pa_oscillation_std else 'NOT higher'}")
-print(f"  Recall: global_range ranked Lispector only MIDDLING (~0.47). "
-      f"bounded_agitation should re-rank her up if she is local-agitation/contained.")
+print("  Recall: global_range ranked Lispector only MIDDLING (~0.47). "
+      "bounded_agitation should re-rank her up if she is local-agitation/contained.")

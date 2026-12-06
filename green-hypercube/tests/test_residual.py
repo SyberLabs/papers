@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy.stats import spearmanr
-
 from greenhypercube.validation.residual import depth_correlation, rank_residualize
+from scipy.stats import spearmanr
 
 
 def test_rank_residualize_removes_depth_correlation():

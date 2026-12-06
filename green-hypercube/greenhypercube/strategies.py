@@ -34,7 +34,7 @@ def _salience(m: Manifold) -> np.ndarray:
 class Strategy:
     n_agents: int = 1  # experiments consumed per round
 
-    def __init__(self, manifold: Manifold, rng: RNG, **params: Any):
+    def __init__(self, manifold: Manifold, rng: RNG, **params: Any) -> None:
         self.m = manifold
         self.rng = rng
         self.params = params
@@ -52,7 +52,7 @@ class Strategy:
 class ScoreStrategy(Strategy):
     """Tracks revealed rewards and hits (reward >= discovery threshold)."""
 
-    def __init__(self, manifold: Manifold, rng: RNG, epsilon: float = 0.05, **params: Any):
+    def __init__(self, manifold: Manifold, rng: RNG, epsilon: float = 0.05, **params: Any) -> None:
         super().__init__(manifold, rng, **params)
         self.epsilon = epsilon
         self.reset()
@@ -98,7 +98,7 @@ class RandomSearch(ScoreStrategy):
 class PhylogeneticSearch(ScoreStrategy):
     """Score = max phylogenetic similarity to any known hit; random before the first hit."""
 
-    def __init__(self, manifold: Manifold, rng: RNG, scale: float | None = None, **params: Any):
+    def __init__(self, manifold: Manifold, rng: RNG, scale: float | None = None, **params: Any) -> None:
         super().__init__(manifold, rng, **params)
         self.sim = manifold.phylo_similarity(scale=scale)
 
@@ -112,7 +112,7 @@ class PhylogeneticSearch(ScoreStrategy):
 class SensorySearch(ScoreStrategy):
     """Fixed chemistry-derived salience prior (bitter, aromatic, pungent)."""
 
-    def __init__(self, manifold: Manifold, rng: RNG, **params: Any):
+    def __init__(self, manifold: Manifold, rng: RNG, **params: Any) -> None:
         super().__init__(manifold, rng, **params)
         sal = manifold.sensory_salience.astype(np.float64)
         self._score = sal / (sal.max() if sal.max() > 0 else 1.0)
@@ -132,7 +132,7 @@ class EcologicalSearch(ScoreStrategy):
         bio_weight: float = 1.0,
         sensory_prior: float = 0.25,
         **params: Any,
-    ):
+    ) -> None:
         super().__init__(manifold, rng, **params)
         self.A = eco_weight * manifold.eco_adj + bio_weight * manifold.bio_adj
         self.prior = sensory_prior * _salience(manifold)
@@ -147,7 +147,7 @@ class EcologicalSearch(ScoreStrategy):
 class DegreeRandomSearch(ScoreStrategy):
     """M2 rung 4: prefer well-connected species (graph degree), no reward-linked propagation."""
 
-    def __init__(self, manifold: Manifold, rng: RNG, **params: Any):
+    def __init__(self, manifold: Manifold, rng: RNG, **params: Any) -> None:
         super().__init__(manifold, rng, **params)
         eco_d = np.fromiter((manifold.eco.degree(i) for i in range(manifold.n)), dtype=np.float64)
         bio_d = np.fromiter((manifold.bio.degree(i) for i in range(manifold.n)), dtype=np.float64)
@@ -168,7 +168,7 @@ class CulturalSearch(ScoreStrategy):
         learning_rate: float = 0.5,
         phylo_scale: float | None = None,
         **params: Any,
-    ):
+    ) -> None:
         super().__init__(manifold, rng, **params)
         self.lr = learning_rate
         self.sim = manifold.phylo_similarity(scale=phylo_scale)
@@ -211,7 +211,7 @@ class SocialSearch(Strategy):
         ws_k: int = 4,
         ws_p: float = 0.2,
         **params: Any,
-    ):
+    ) -> None:
         super().__init__(manifold, rng, **params)
         self.n_agents = int(n_agents)
         self.transmission_prob = transmission_prob

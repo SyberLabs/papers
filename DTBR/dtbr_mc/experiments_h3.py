@@ -17,9 +17,7 @@ import pandas as pd
 
 from dtbr_mc.behavior import _link, get_model
 from dtbr_mc.config import (
-    AgentConfig,
     BehaviorWeights,
-    EnvironmentConfig,
     OutcomeThresholds,
     SimulationConfig,
 )

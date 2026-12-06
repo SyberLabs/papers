@@ -8,11 +8,14 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from vitality.modulation.signals import (
-    make_signal, sample_stream, OrnsteinUhlenbeck, LogisticMap,
-)
-from vitality.modulation.logit_injector import LogitModulator, ModulationConfig
 from vitality.metrics.mfdfa import mfdfa
+from vitality.modulation.logit_injector import LogitModulator, ModulationConfig
+from vitality.modulation.signals import (
+    LogisticMap,
+    OrnsteinUhlenbeck,
+    make_signal,
+    sample_stream,
+)
 
 
 def _autocorr1(x):

@@ -10,19 +10,21 @@ transition_zone_discovery.png.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 
-import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+from grokking_scaling_theory.corrected_scaling_law import Run, fit_runs, load_default_dataset
+from matplotlib import gridspec
+from matplotlib.axes import Axes
+from matplotlib.colors import Normalize
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib import gridspec  # noqa: E402
-
-import numpy as np  # noqa: E402
-
-from grokking_scaling_theory.corrected_scaling_law import Run, fit_runs, load_default_dataset  # noqa: E402
+plt.switch_backend("Agg")
 
 BETA = 0.65
+LegendLoc = Literal["upper left", "upper right"]
 Q_MARKS = [(0, "gray", ":"), (1, "orange", "--"), (2, "red", "-")]
 
 
@@ -106,7 +108,7 @@ def collapse_figure(points: list[Run], q_values: np.ndarray, cv_values: np.ndarr
     ax2.axhline(y=c * 0.8, color="r", linestyle=":", alpha=0.5)
     ylabel = f"$\\tau \\cdot \\log(p)^{{{q_best:.1f}}} \\cdot wd^{{{BETA}}} / p^2$"
     _style(ax2, "Modulus p", ylabel, f"(b) Data Collapse at q = {q_best:.1f}", "upper right")
-    sm = plt.cm.ScalarMappable(cmap="viridis", norm=plt.Normalize(vmin=min(wd_values), vmax=max(wd_values)))
+    sm = plt.cm.ScalarMappable(cmap="viridis", norm=Normalize(vmin=min(wd_values), vmax=max(wd_values)))
     sm.set_array([])
     plt.colorbar(sm, ax=ax2, shrink=0.8).set_label("Weight Decay", fontsize=10)
 
@@ -146,7 +148,7 @@ def modulus_figure(points: list[Run], out: Path) -> None:
 
 
 # rule-formation rate gamma_R(p) per algorithmic family; tau ~ C / (gamma_R * wd^beta)
-FAMILIES = {
+FAMILIES: dict[str, Callable[[float], float]] = {
     "Fourier": lambda p: (np.log(p) ** 2) / (p**2),
     "Position Encoding": lambda p: 1.0 / (p**2),
     "Lookup Table": lambda p: 1.0 / (p**4),
@@ -214,7 +216,7 @@ def transition_figure(out: Path) -> None:
     _save(out, 200)
 
 
-def _style(ax: plt.Axes, xlabel: str, ylabel: str, title: str, legend: str | None) -> None:
+def _style(ax: Axes, xlabel: str, ylabel: str, title: str, legend: LegendLoc | None) -> None:
     ax.set_xlabel(xlabel, fontsize=12)
     ax.set_ylabel(ylabel, fontsize=12)
     ax.set_title(title, fontsize=12)
@@ -223,7 +225,7 @@ def _style(ax: plt.Axes, xlabel: str, ylabel: str, title: str, legend: str | Non
     ax.grid(True, alpha=0.3)
 
 
-def _axes12(ax: plt.Axes, ylabel: str, title: str, loc: str, fontsize: int) -> None:
+def _axes12(ax: Axes, ylabel: str, title: str, loc: LegendLoc, fontsize: int) -> None:
     ax.set_xlabel("Modulus p", fontsize=12)
     ax.set_ylabel(ylabel, fontsize=12)
     ax.set_title(title, fontsize=12)

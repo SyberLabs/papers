@@ -5,14 +5,17 @@ clean-subset correlation is the real test: a metric that only works by detecting
 broken text is useless. Bench against the current best (semantic_volume +0.41
 clean-ish, trajectory drift/range +0.56 raw).
 """
-import os, re, sys
+import os
+import re
+import sys
+
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from sentence_transformers import SentenceTransformer
 from vitality.metrics.advance import compute_advance
 from vitality.metrics.surface import tokenize_words
 from vitality.study.rated import load_rated
-from sentence_transformers import SentenceTransformer
 
 key, rt, records = load_rated()
 text_by_uid = {u: r["text"] for u, r in records.items()}

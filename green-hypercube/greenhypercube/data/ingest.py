@@ -14,8 +14,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pandas as pd
-
 from ..config import DataConfig
 from ..utils import ParquetCache, get_logger
 from . import sample as sample_mod
@@ -91,8 +89,7 @@ def _ingest_live(cfg: DataConfig, cache: ParquetCache) -> None:
 
 def _ingest_live_chemistry(cfg: DataConfig, cache: ParquetCache) -> None:
     """Curated path: species pool seeded from the Dr. Duke's chemistry mirror."""
-    from . import gbif, duke, globi, opentree, chembl
-    from . import taxonomy
+    from . import chembl, duke, gbif, globi, opentree, taxonomy
 
     cache_dir = Path(cfg.cache_dir)
 
@@ -144,8 +141,7 @@ def _ingest_live_region(cfg: DataConfig, cache: ParquetCache) -> None:
     association the cues that must do the work. This is the honest test of the
     sparsity gate.
     """
-    from . import gbif, duke, globi, opentree, chembl, lotus
-    from . import taxonomy
+    from . import chembl, duke, gbif, globi, lotus, opentree, taxonomy
 
     cache_dir = Path(cfg.cache_dir)
 
@@ -228,8 +224,7 @@ def _ingest_live_naeb(cfg: DataConfig, cache: ParquetCache) -> None:
     people actually adopted -- and, with coverage controls, whether that holds
     once research effort is partialled out.
     """
-    from . import gbif, globi, opentree, duke_offline, naeb
-    from . import taxonomy
+    from . import duke_offline, gbif, globi, naeb, opentree, taxonomy
 
     # 1. Seed a North American flora from NAEB (species with documented use).
     seed = naeb.species_pool(cfg.external_dir, cfg.n_species)
@@ -272,8 +267,7 @@ def _ingest_live_naeb_full(cfg: DataConfig, cache: ParquetCache) -> None:
     documented medicinal-use intensity for species in NAEB, zero otherwise —
     the classic *used vs available* estimand (Moerman 1979).
     """
-    from . import gbif, globi, opentree, duke_offline, naeb
-    from . import taxonomy
+    from . import duke_offline, gbif, globi, naeb, opentree, taxonomy
 
     seed = gbif.seed_species_for_region(cfg, limit=cfg.n_species * 2)
     if cfg.seed_families:

@@ -22,10 +22,10 @@ import numpy as np
 import pandas as pd
 
 from ..config import ManifoldConfig
+from ..data import schema
 from ..utils import ParquetCache, get_logger
 from .manifold import Manifold
 from .phylo import patristic_matrix
-from ..data import schema
 
 log = get_logger("hypercube.builder")
 

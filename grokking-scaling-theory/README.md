@@ -15,7 +15,7 @@ Grokking Scaling Theory is a research package for studying delayed generalizatio
 
 ## Architecture
 
-The package centers on a small Python research surface: dataset loaders, model comparison utilities, corrected scaling-law evaluation, RG-inspired flow models, and trace-enrichment helpers. Reports and manuscript assets live alongside the code.
+The package centers on a small Python research surface: the run-table loader, candidate scaling laws and their fit competition (`corrected_scaling_law`), censoring-aware fits (`survival_fit`), the weight-decay bottleneck diagnostic (`beta_diagnostic`), and the Phase 2 order-parameter instruments. `analysis/phase1_figures.py` regenerates the Phase 1 figures. Reports and manuscript assets live alongside the code.
 
 ```mermaid
 flowchart LR
@@ -66,14 +66,23 @@ pip install -e .
 ```python
 from grokking_scaling_theory.corrected_scaling_law import (
     CorrectedScalingLaw,
+    compare_models,
     load_default_dataset,
 )
-from grokking_scaling_theory.fit_competition import compare_models
 
-dataset = load_default_dataset()
-results = compare_models(dataset)
+runs = load_default_dataset()
+results = compare_models(runs)
 law = CorrectedScalingLaw(k=1.5, beta=0.65)
-evaluation = law.evaluate(dataset)
+points = law.evaluate(runs)
+```
+
+Reproduce the Phase 1 reports and figures:
+
+```bash
+python -m grokking_scaling_theory.corrected_scaling_law
+python -m grokking_scaling_theory.survival_fit
+python -m grokking_scaling_theory.beta_diagnostic
+python analysis/phase1_figures.py   # needs matplotlib
 ```
 
 ## Evidence

@@ -1,363 +1,245 @@
-"""
-isomorphic.derived.corrected_scaling_law
-----------------------------------------
-Structured evaluation of candidate grokking scaling laws.
+"""Phase-1 run table, candidate scaling laws and their fit competition.
 
-This module now uses the repository's run-table dataset format rather than
-hard-coded tuples. The preferred fixed-exponent law remains available:
+The preferred fixed-exponent law ``tau = C * p^2 / (log(p)^k * wd^beta)`` is
+evaluated next to competing log-linear laws, never on its own.
 
-    tau = C * p^2 / (log(p)^k * wd^beta)
-
-but it is evaluated alongside competing models rather than in isolation.
-
-Current interpretation:
-    this law is a candidate effective summary of hidden dynamics involving
-    memorization burden, rule formation, and deployment, not yet a final
-    first-principles derivation.
+    python -m grokking_scaling_theory.corrected_scaling_law
 """
 
 from __future__ import annotations
 
+import csv
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List
 
 import numpy as np
 
-from grokking_scaling_theory.fit_competition import compare_models
-from grokking_scaling_theory.scaling_study import ScalingDataset
-
-
 DEFAULT_RUN_TABLE = Path(__file__).resolve().parents[2] / "data" / "empirical_scaling_runs.csv"
+RULE = "=" * 90
+Array = np.ndarray
+Column = Callable[[Array, Array], Array]
+
+
+@dataclass(frozen=True)
+class Run:
+    """One row of the run table. ``grokking_epoch is None`` means not observed."""
+
+    modulus: int
+    weight_decay: float
+    learning_rate: float
+    max_epochs: int
+    grokking_epoch: int | None
+    include_in_scaling_fit: bool
+    source: str
+    notes: str
+    optimizer: str
+    architecture: str
+
+
+def _run(row: dict[str, str]) -> Run:
+    epoch = row.get("grokking_epoch") or ""
+    return Run(
+        modulus=int(float(row["modulus"])),
+        weight_decay=float(row["weight_decay"]),
+        learning_rate=float(row["learning_rate"]),
+        max_epochs=int(float(row["max_epochs"])),
+        grokking_epoch=int(float(epoch)) if epoch else None,
+        include_in_scaling_fit=(row.get("include_in_scaling_fit") or "").strip().lower() != "false",
+        source=row.get("source") or "run_table",
+        notes=row.get("notes") or "",
+        optimizer=row.get("optimizer") or "adamw",
+        architecture=row.get("architecture") or "mlp",
+    )
+
+
+def load_default_dataset(csv_path: Path = DEFAULT_RUN_TABLE) -> list[Run]:
+    with csv_path.open(newline="", encoding="utf-8") as handle:
+        return [_run(row) for row in csv.DictReader(handle)]
+
+
+def fit_runs(runs: list[Run]) -> list[Run]:
+    """Observed runs that are included in scaling-law fits."""
+    return [r for r in runs if r.include_in_scaling_fit and r.grokking_epoch is not None]
+
+
+def _loglog(p: Array) -> Array:
+    return np.log(np.log(p))
+
+
+# Each law is log(tau) = offset(p, wd) + c0 + sum_i c_i * column_i(p, wd).
+CANDIDATES: dict[str, tuple[Column, list[Column]]] = {
+    "power_law_p_only": (lambda p, wd: np.zeros_like(p), [lambda p, wd: np.log(p)]),
+    "mean_field_p2_over_wd": (lambda p, wd: 2.0 * np.log(p) - np.log(wd), []),
+    "p2_over_logp": (lambda p, wd: 2.0 * np.log(p) - _loglog(p) - np.log(wd), []),
+    "p2_over_logp2": (lambda p, wd: 2.0 * np.log(p) - 2.0 * _loglog(p) - np.log(wd), []),
+    "flexible_logk_wdbeta": (
+        lambda p, wd: 2.0 * np.log(p),
+        [lambda p, wd: -_loglog(p), lambda p, wd: -np.log(wd)],
+    ),
+}
+
+
+@dataclass(frozen=True)
+class FitResult:
+    name: str
+    coefficients: tuple[float, ...]
+    in_sample_rmse_log: float
+    loo_rmse_log: float
+    max_abs_log_error: float
+
+
+def fit_candidate(runs: list[Run], name: str) -> FitResult:
+    observed = fit_runs(runs)
+    if len(observed) < 3:
+        raise ValueError("At least three observed runs are required for fit competition.")
+    offset, columns = CANDIDATES[name]
+    p = np.array([r.modulus for r in observed], dtype=float)
+    wd = np.array([r.weight_decay for r in observed], dtype=float)
+    tau = np.array([r.grokking_epoch for r in observed], dtype=float)
+    X = np.column_stack([np.ones_like(p), *(col(p, wd) for col in columns)])
+    y = np.log(tau) - offset(p, wd)
+    coeffs, *_ = np.linalg.lstsq(X, y, rcond=None)
+    residuals = X @ coeffs - y
+    loo = []
+    for i in range(len(y)):
+        mask = np.arange(len(y)) != i
+        c, *_ = np.linalg.lstsq(X[mask], y[mask], rcond=None)
+        loo.append(float(X[i] @ c) - y[i])
+    return FitResult(
+        name=name,
+        coefficients=tuple(float(c) for c in coeffs),
+        in_sample_rmse_log=float(np.sqrt(np.mean(residuals**2))),
+        loo_rmse_log=float(np.sqrt(np.mean(np.square(loo)))),
+        max_abs_log_error=float(np.max(np.abs(residuals))),
+    )
+
+
+def compare_models(runs: list[Run]) -> list[FitResult]:
+    """Fit every candidate law and rank by leave-one-out error."""
+    results = [fit_candidate(runs, name) for name in CANDIDATES]
+    return sorted(results, key=lambda r: (r.loo_rmse_log, r.in_sample_rmse_log))
+
+
+@dataclass(frozen=True)
+class LawPoint:
+    run: Run
+    tau_predicted: float
+    error_pct: float
 
 
 @dataclass
 class CorrectedScalingLaw:
-    """
-    Fixed-exponent candidate scaling law.
-
-    tau = C * p^2 / (log(p)^k * wd^beta)
-    """
+    """tau = C * p^2 / (log(p)^k * wd^beta); ``evaluate`` refits C in log space."""
 
     k: float = 1.5
     beta: float = 0.65
     C: float = 1.0
 
-    def predict(self, p: int, wd: float, lr: float = 1e-3) -> float:
-        """Predict grokking epoch for one condition."""
-        del lr  # learning-rate dependence is not modeled in this law yet
-        return self.C * p**2 / (np.log(p) ** self.k * wd**self.beta)
+    def predict(self, p: float, wd: float) -> float:
+        return float(self.C * p**2 / (np.log(p) ** self.k * wd**self.beta))
 
-    def fit_constant(self, dataset: ScalingDataset) -> float:
-        """Fit the calibration constant C in log space on observed runs."""
-        observed = dataset.fit_runs()
-        if not observed:
-            raise ValueError("Cannot fit corrected scaling law without observed runs.")
-
-        log_empirical = np.array([np.log(run.grokking_epoch) for run in observed], dtype=float)
-        log_predicted_c1 = np.array([
-            np.log(self.predict(run.condition.modulus, run.condition.weight_decay, run.condition.learning_rate))
-            for run in observed
-        ])
-
-        log_C = np.mean(log_empirical - log_predicted_c1)
-        self.C = float(np.exp(log_C))
-        return self.C
-
-    def evaluate(self, dataset: ScalingDataset) -> Dict[str, object]:
-        """Evaluate the fixed-exponent law against the observed dataset."""
-        observed = dataset.fit_runs()
-        if not observed:
-            raise ValueError("Cannot evaluate corrected scaling law without observed runs.")
-
-        self.fit_constant(dataset)
-
-        results = []
-        for run in observed:
-            tau_emp = float(run.grokking_epoch)
-            tau_pred = self.predict(
-                run.condition.modulus,
-                run.condition.weight_decay,
-                run.condition.learning_rate,
-            )
-            rel_error = abs(tau_pred - tau_emp) / tau_emp * 100.0
-            results.append({
-                "p": run.condition.modulus,
-                "wd": run.condition.weight_decay,
-                "optimizer": run.condition.optimizer,
-                "architecture": run.condition.architecture,
-                "tau_empirical": tau_emp,
-                "tau_predicted": tau_pred,
-                "error_pct": rel_error,
-                "source": run.source,
-                "notes": run.notes,
-            })
-
-        errors = np.array([result["error_pct"] for result in results], dtype=float)
-
-        return {
-            "C": self.C,
-            "k": self.k,
-            "beta": self.beta,
-            "mean_error": float(np.mean(errors)),
-            "max_error": float(np.max(errors)),
-            "std_error": float(np.std(errors)),
-            "num_points": len(results),
-            "results": results,
-        }
+    def evaluate(self, runs: list[Run]) -> list[LawPoint]:
+        observed = fit_runs(runs)
+        taus = np.array([r.grokking_epoch for r in observed], dtype=float)
+        self.C = 1.0
+        log_c1 = np.array([np.log(self.predict(r.modulus, r.weight_decay)) for r in observed])
+        self.C = float(np.exp(np.mean(np.log(taus) - log_c1)))
+        preds = [self.predict(r.modulus, r.weight_decay) for r in observed]
+        return [
+            LawPoint(r, pred, abs(pred - tau) / tau * 100.0)
+            for r, pred, tau in zip(observed, preds, taus, strict=True)
+        ]
 
 
-def load_default_dataset(csv_path: Path = DEFAULT_RUN_TABLE) -> ScalingDataset:
-    """Load the default empirical run table."""
-    return ScalingDataset.from_run_table_csv(csv_path)
+def _errors(points: list[LawPoint]) -> Array:
+    return np.array([pt.error_pct for pt in points], dtype=float)
 
 
-def summarize_dataset(dataset: ScalingDataset) -> Dict[str, object]:
-    """Print and return a compact dataset summary."""
-    summary = dataset.summary()
-    print("=" * 90)
-    print(" STRUCTURED EMPIRICAL DATASET")
-    print("=" * 90)
-    print(f"Runs:         {summary['num_runs']}")
-    print(f"Observed:     {summary['num_observed']}")
-    print(f"Censored:     {summary['num_censored']}")
-    print(f"Used in fit:  {summary['num_fit_runs']}")
-    print(f"Moduli:       {summary['moduli']}")
-    print(f"Weight decays:{summary['weight_decays']}")
-    print(f"Optimizers:   {summary['optimizers']}")
-    print(f"Architectures:{summary['architectures']}")
-    print("=" * 90)
-    return summary
+def _print_summary(runs: list[Run]) -> None:
+    observed = [r for r in runs if r.grokking_epoch is not None]
+    print(RULE + "\n STRUCTURED EMPIRICAL DATASET\n" + RULE)
+    print(f"Runs:         {len(runs)}")
+    print(f"Observed:     {len(observed)}")
+    print(f"Censored:     {len(runs) - len(observed)}")
+    print(f"Used in fit:  {len(fit_runs(runs))}")
+    print(f"Moduli:       {sorted({r.modulus for r in runs})}")
+    print(f"Weight decays:{sorted({r.weight_decay for r in runs})}")
+    print(f"Optimizers:   {sorted({r.optimizer for r in runs})}")
+    print(f"Architectures:{sorted({r.architecture for r in runs})}")
+    print(RULE)
 
 
-def report_diagnostic_coverage(dataset: ScalingDataset) -> List[Dict[str, object]]:
-    """Print a compact summary of runs carrying diagnostic traces."""
-    summaries = dataset.diagnostic_summaries()
-    print("\n" + "=" * 90)
-    print(" DIAGNOSTIC TRACE COVERAGE")
-    print("=" * 90)
-    if not summaries:
-        print("No trace-backed runs are currently attached to the run table.")
-        print("-" * 90)
-        return summaries
-
-    print(
-        f"{'p':<8} {'wd':<8} {'grok':<8} {'peak_l2':<12} {'cleanup':<10} "
-        f"{'best_val':<10} {'peak_vel':<10} {'alg_mass':<10} {'source':<15}"
-    )
-    print("-" * 90)
-    for summary in summaries:
-        peak_l2 = summary.get("peak_l2_norm")
-        cleanup = summary.get("cleanup_onset_epoch")
-        best_val = summary.get("best_val_acc")
-        peak_vel = summary.get("peak_val_acc_velocity")
-        alg_mass = summary.get("peak_algorithmic_mode_mass")
-        print(
-            f"{summary['modulus']:<8} {summary['weight_decay']:<8} "
-            f"{str(summary.get('grokking_epoch')):<8} "
-            f"{(f'{peak_l2:.2f}' if peak_l2 is not None else 'n/a'):<12} "
-            f"{str(cleanup) if cleanup is not None else 'n/a':<10} "
-            f"{(f'{best_val:.2f}' if best_val is not None else 'n/a'):<10} "
-            f"{(f'{peak_vel:.4f}' if peak_vel is not None else 'n/a'):<10} "
-            f"{(f'{alg_mass:.3f}' if alg_mass is not None else 'n/a'):<10} "
-            f"{summary.get('source', 'unknown'):<15}"
-        )
-    print("-" * 90)
-    return summaries
-
-
-def report_local_trace_family(dataset: ScalingDataset) -> List[Dict[str, object]]:
-    """Report local trace-backed runs ordered by weight decay."""
-    summaries = sorted(
-        [
-            summary for summary in dataset.diagnostic_summaries()
-            if str(summary.get("source", "")).startswith("local_trace")
-        ],
-        key=lambda summary: summary["weight_decay"],
-    )
-
-    print("\n" + "=" * 90)
-    print(" LOCAL TRACE FAMILY")
-    print("=" * 90)
-    if not summaries:
-        print("No local trace family is currently attached.")
-        print("-" * 90)
-        return summaries
-
-    print(
-        f"{'wd':<8} {'grok':<8} {'cleanup':<10} {'peak_vel':<10} "
-        f"{'best_val':<10} {'final_mem':<10} {'source':<18}"
-    )
-    print("-" * 90)
-    for summary in summaries:
-        peak_vel = summary.get("peak_val_acc_velocity")
-        best_val = summary.get("best_val_acc")
-        final_mem = summary.get("final_memorization_burden")
-        cleanup = summary.get("cleanup_onset_epoch")
-        print(
-            f"{summary['weight_decay']:<8} "
-            f"{str(summary.get('grokking_epoch')):<8} "
-            f"{str(cleanup) if cleanup is not None else 'n/a':<10} "
-            f"{(f'{peak_vel:.4f}' if peak_vel is not None else 'n/a'):<10} "
-            f"{(f'{best_val:.2f}' if best_val is not None else 'n/a'):<10} "
-            f"{(f'{final_mem:.3f}' if final_mem is not None else 'n/a'):<10} "
-            f"{summary.get('source', 'unknown'):<18}"
-        )
-    print("-" * 90)
-    return summaries
-
-
-def report_fit_competition(dataset: ScalingDataset) -> List[Dict[str, object]]:
-    """Run default fit competition and print the ranked results."""
-    ranked = compare_models(dataset)
-
-    print("\n" + "=" * 90)
-    print(" FIT COMPETITION")
-    print("=" * 90)
+def _print_fit_competition(runs: list[Run]) -> None:
+    print("\n" + RULE + "\n FIT COMPETITION\n" + RULE)
     print(f"{'Model':<24} {'LOO RMSE(log)':<16} {'In-sample RMSE(log)':<20} {'Max |log err|':<14}")
     print("-" * 90)
-    for result in ranked:
+    for r in compare_models(runs):
         print(
-            f"{result.name:<24} "
-            f"{result.loo_rmse_log:<16.4f} "
-            f"{result.in_sample_rmse_log:<20.4f} "
-            f"{result.max_abs_log_error:<14.4f}"
+            f"{r.name:<24} {r.loo_rmse_log:<16.4f} "
+            f"{r.in_sample_rmse_log:<20.4f} {r.max_abs_log_error:<14.4f}"
         )
     print("-" * 90)
 
-    return [
-        {
-            "name": result.name,
-            "loo_rmse_log": result.loo_rmse_log,
-            "in_sample_rmse_log": result.in_sample_rmse_log,
-            "max_abs_log_error": result.max_abs_log_error,
-            "coefficients": result.coefficients,
-        }
-        for result in ranked
-    ]
 
-
-def test_corrected_law(dataset: ScalingDataset | None = None) -> Dict[str, object]:
-    """Evaluate the preferred fixed-exponent law on the structured dataset."""
-    dataset = dataset or load_default_dataset()
-
-    print("\n" + "=" * 90)
-    print(" FIXED-EXPONENT CANDIDATE LAW")
-    print("=" * 90)
+def _print_fixed_law(runs: list[Run]) -> None:
+    print("\n" + RULE + "\n FIXED-EXPONENT CANDIDATE LAW\n" + RULE)
     print("tau = C * p^2 / (log(p)^k * wd^beta)")
     print("Current fixed exponents under test: k = 1.5, beta = 0.65")
-
-    law = CorrectedScalingLaw(k=1.5, beta=0.65)
-    evaluation = law.evaluate(dataset)
-
-    print("-" * 90)
-    print(f"Fitted constant C = {evaluation['C']:.2f}")
-    print("-" * 90)
+    law = CorrectedScalingLaw()
+    points = law.evaluate(runs)
+    print("-" * 90 + f"\nFitted constant C = {law.C:.2f}\n" + "-" * 90)
     print(f"{'p':<8} {'wd':<8} {'tau_emp':<12} {'tau_pred':<12} {'error':<10} {'source':<15}")
     print("-" * 90)
-    for result in evaluation["results"]:
+    for pt in points:
+        r = pt.run
         print(
-            f"{result['p']:<8} {result['wd']:<8} {result['tau_empirical']:<12.0f} "
-            f"{result['tau_predicted']:<12.0f} {result['error_pct']:<10.1f}% {result['source']:<15}"
+            f"{r.modulus:<8} {r.weight_decay:<8} {float(r.grokking_epoch or 0):<12.0f} "
+            f"{pt.tau_predicted:<12.0f} {pt.error_pct:<10.1f}% {r.source:<15}"
         )
+    errors = _errors(points)
     print("-" * 90)
-    print(f"Mean error: {evaluation['mean_error']:.1f}%")
-    print(f"Max error:  {evaluation['max_error']:.1f}%")
-    print(f"Std error:  {evaluation['std_error']:.1f}%")
+    print(f"Mean error: {np.mean(errors):.1f}%")
+    print(f"Max error:  {np.max(errors):.1f}%")
+    print(f"Std error:  {np.std(errors):.1f}%")
     print("-" * 90)
 
-    return evaluation
 
-
-def test_exponent_sensitivity(dataset: ScalingDataset | None = None) -> List[Dict[str, float]]:
-    """Grid-check sensitivity to k and beta on the structured dataset."""
-    dataset = dataset or load_default_dataset()
-
-    print("\n" + "=" * 90)
-    print(" EXPONENT SENSITIVITY ANALYSIS")
-    print("=" * 90)
+def _print_sensitivity(runs: list[Run]) -> None:
+    print("\n" + RULE + "\n EXPONENT SENSITIVITY ANALYSIS\n" + RULE)
     print(f"{'k':<8} {'beta':<8} {'Mean Err':<12} {'Max Err':<12}")
     print("-" * 45)
-
-    grid_results: List[Dict[str, float]] = []
-    best_error = float("inf")
-    best_pair = (1.5, 0.65)
-
+    best = (float("inf"), 1.5, 0.65)
     for k in [1.0, 1.25, 1.5, 1.75, 2.0]:
         for beta in [0.5, 0.6, 0.65, 0.7, 0.8]:
-            law = CorrectedScalingLaw(k=k, beta=beta)
-            evaluation = law.evaluate(dataset)
-            print(f"{k:<8} {beta:<8} {evaluation['mean_error']:<12.1f}% {evaluation['max_error']:<12.1f}%")
-            grid_results.append({
-                "k": k,
-                "beta": beta,
-                "mean_error": evaluation["mean_error"],
-                "max_error": evaluation["max_error"],
-            })
-            if evaluation["mean_error"] < best_error:
-                best_error = evaluation["mean_error"]
-                best_pair = (k, beta)
-
+            errors = _errors(CorrectedScalingLaw(k=k, beta=beta).evaluate(runs))
+            mean = float(np.mean(errors))
+            print(f"{k:<8} {beta:<8} {mean:<12.1f}% {np.max(errors):<12.1f}%")
+            best = min(best, (mean, k, beta), key=lambda b: b[0])
     print("-" * 45)
-    print(f"Best grid point: k = {best_pair[0]}, beta = {best_pair[1]}, mean error = {best_error:.1f}%")
-    return grid_results
+    print(f"Best grid point: k = {best[1]}, beta = {best[2]}, mean error = {best[0]:.1f}%")
 
 
-def generate_predictions(dataset: ScalingDataset | None = None) -> Dict[str, object]:
-    """Generate candidate predictions after fitting the fixed-exponent law."""
-    dataset = dataset or load_default_dataset()
-    law = CorrectedScalingLaw(k=1.5, beta=0.65)
-    law.evaluate(dataset)
-
-    print("\n" + "=" * 90)
-    print(" CANDIDATE PREDICTIONS")
-    print("=" * 90)
+def _print_predictions(runs: list[Run]) -> None:
+    law = CorrectedScalingLaw()
+    law.evaluate(runs)
+    print("\n" + RULE + "\n CANDIDATE PREDICTIONS\n" + RULE)
     print(f"Using fitted constant C = {law.C:.2f}")
-
-    predictions = {
-        "wd_1": {p: law.predict(p, 1.0) for p in [17, 23, 37, 53, 67, 83, 127, 151]},
-        "p_97": {wd: law.predict(97, wd) for wd in [2.0, 0.5, 0.2, 0.05, 0.005]},
-    }
-
     print("\nPredictions for wd=1.0:")
-    for p, tau in predictions["wd_1"].items():
-        print(f"  p={p:<4} -> tau ~ {tau:.0f}")
-
+    for p in [17, 23, 37, 53, 67, 83, 127, 151]:
+        print(f"  p={p:<4} -> tau ~ {law.predict(p, 1.0):.0f}")
     print("\nPredictions for p=97:")
-    for wd, tau in predictions["p_97"].items():
-        print(f"  wd={wd:<5} -> tau ~ {tau:.0f}")
-
-    return predictions
+    for wd in [2.0, 0.5, 0.2, 0.05, 0.005]:
+        print(f"  wd={wd:<5} -> tau ~ {law.predict(97, wd):.0f}")
 
 
-def main() -> Dict[str, object]:
-    """Run the structured scaling-law analysis workflow."""
-    dataset = load_default_dataset()
-    dataset_summary = summarize_dataset(dataset)
-    diagnostic_summaries = report_diagnostic_coverage(dataset)
-    local_trace_family = report_local_trace_family(dataset)
-    fit_results = report_fit_competition(dataset)
-    corrected_evaluation = test_corrected_law(dataset)
-    sensitivity = test_exponent_sensitivity(dataset)
-    predictions = generate_predictions(dataset)
-
-    print("\n" + "=" * 90)
-    print(" WORKFLOW STATUS")
-    print("=" * 90)
-    print("The structured run-table path is now the default analysis route.")
-    print("The fixed-exponent law is reported as a candidate model alongside fit competition.")
-    print("Use the run table to add measured runs without editing Python source.")
-    print("=" * 90)
-
-    return {
-        "dataset_summary": dataset_summary,
-        "diagnostic_summaries": diagnostic_summaries,
-        "local_trace_family": local_trace_family,
-        "fit_competition": fit_results,
-        "corrected_law": corrected_evaluation,
-        "sensitivity": sensitivity,
-        "predictions": predictions,
-    }
+def main() -> None:
+    runs = load_default_dataset()
+    _print_summary(runs)
+    _print_fit_competition(runs)
+    _print_fixed_law(runs)
+    _print_sensitivity(runs)
+    _print_predictions(runs)
 
 
 if __name__ == "__main__":

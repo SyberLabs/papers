@@ -78,7 +78,7 @@ Legacy files are on a per-file ratchet under `[tool.ruff.lint.per-file-ignores]`
 ## Remaining work
 
 - **Possible correctness bug (not fixed):** `survival_fit.select_runs` lists p=31 as censored, but `fit_aft` treats every row with a `grokking_epoch` as an event. p=31 therefore enters the fit as an exact event at tau=20000. The "-2.04" exponent in `SURVIVAL_FIT_RESULTS.md` probably does not reflect true censoring. Owner decision.
-- **Broken at baseline:** `grokking-scaling-theory/analysis/expanded_scaling_validation.py` (609 lines) needs an `examples/` tree that is not in the repo. Delete it, or restore its inputs (owner decision).
+- **Broken at baseline:** `expanded_scaling_validation.py` was deleted in round 2 (see below).
 - **Large untouched instruments:**
   - `order_parameter_compare.py` (892 lines, `render_markdown` CC 75)
   - `sheaf_order_parameter.py` (562)
@@ -88,3 +88,25 @@ Legacy files are on a per-file ratchet under `[tool.ruff.lint.per-file-ignores]`
   Each is a pre-registered method record. Rewriting one needs its inputs, so the output can be diffed.
 - **green-hypercube `strategies.py`:** constructors take untyped `**params` from YAML (ruff ANN401). The next step is a pydantic union of strategy configs keyed by `kind`.
 - **vital-language `scripts/`:** most remaining LOC and ratchet entries. Each script defines its own `degen` template regex, and the regexes differ, so sharing them would change results.
+
+## Round 2 (2026-12-07, owner-approved cut)
+
+- **Deleted `grokking-scaling-theory/analysis/expanded_scaling_validation.py`** (-609 lines incl. its
+  ratchet entry). It could not run: it needs an `examples/` tree that is not in the repo. Its outputs
+  stay as they were: `EXPANDED_SCALING_VALIDATION.md` and `expanded_scaling_runs.csv` (which
+  `beta_diagnostic` reads). The script that produced them is at
+  https://github.com/SyberLabs/papers/blob/e925ed6/grokking-scaling-theory/analysis/expanded_scaling_validation.py
+  (`main` before this PR). Nothing else imported it.
+- No research result, paper, figure or data file changed. The `survival_fit` finding above is
+  still open and unchanged.
+
+| (same commands as above) | round 1 end | round 2 end | original (e925ed6) |
+|---|---|---|---|
+| Python LOC | 17,924 | 17,316 | 22,421 (1.29x smaller cumulative) |
+| Python files | 120 | 119 | 144 |
+| Functions | 672 | 657 | 764 |
+| Decision points | 1,789 | 1,761 | 2,121 |
+| Functions over CC 10 | 43 | 43 | 49 |
+
+Verified: `./check.sh` passes (ruff; mypy strict on the same 14 files; DTBR 37, green-hypercube 30,
+vital-language 6 tests passed). Removed URLs: none (nothing is served).

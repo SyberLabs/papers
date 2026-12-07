@@ -68,7 +68,6 @@ max-returns = 4
 "green-hypercube/tests/test_residual.py" = ["ANN201"]
 "green-hypercube/tests/test_strategies.py" = ["ANN001", "ANN201", "ANN202"]
 "green-hypercube/tests/test_validation.py" = ["ANN001", "ANN201", "ANN202"]
-"grokking-scaling-theory/analysis/expanded_scaling_validation.py" = ["B007", "E501", "PLR0913"]
 "grokking-scaling-theory/analysis/phase1_figures.py" = ["E501", "PLR0913", "PLR0915"]
 "grokking-scaling-theory/scripts/adjudicate_deep5.py" = ["C901", "F841", "PLR0912", "PLR0915"]
 "grokking-scaling-theory/scripts/train_grokking_traces.py" = ["ANN001", "ANN202", "ANN204", "C901", "PLR0911", "PLR0915"]

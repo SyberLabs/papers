@@ -110,3 +110,34 @@ Legacy files are on a per-file ratchet under `[tool.ruff.lint.per-file-ignores]`
 
 Verified: `./check.sh` passes (ruff; mypy strict on the same 14 files; DTBR 37, green-hypercube 30,
 vital-language 6 tests passed). Removed URLs: none (nothing is served).
+
+## Round 3 (2026-12-08)
+
+Collapse structure only; no feature removed and no research result changed.
+
+- **green-hypercube `builder.py`:** `_cooccurrence_graph` and `_association_graph` were the same
+  Jaccard-graph code over a different column. Both now call one `_shared_graph` (-20 lines).
+- **green-hypercube `phylo_community.py`:** the clade and genus enrichment loops were copies. They
+  now share one `enrich()` closure; the random draws happen in the same order (-10 lines).
+- Checked: `run` and `phylo-community` on `configs/default.yaml` give byte-identical CSVs and PNGs
+  before and after (only the output path in `config.used.yaml` differs). `./check.sh` passes
+  (ruff, mypy strict on the same 14 files, DTBR 37, green-hypercube 30, vital-language 6).
+- Duplicate scan (`jscpd --min-lines 8`): 0.77% of lines are duplicated. The rest are vital-language
+  scripts that need model downloads and uncommitted ratings to check, and live-download paths in
+  `data/ingest.py`; I left them.
+
+| (same commands as above) | round 2 end | round 3 end | original (e925ed6) |
+|---|---|---|---|
+| Python LOC | 17,316 | 17,286 | 22,421 (1.30x smaller cumulative) |
+| Python files | 119 | 119 | 144 |
+
+**This repo can't reach 2x without removing research code.** Candidates for the owner:
+
+| Candidate | Lines | Note |
+| --- | ---: | --- |
+| `grokking-scaling-theory/` code here duplicates the separate `SyberLabs/grokking-scaling-theory` repo (which has its own 6,418-line copy) | 4,162 | Keep one home. This copy is the public one (`papers` is public, the other repo is private), so removing it removes public access. |
+| vital-language exploratory `scripts/` (17 one-off analysis scripts) | 1,832 | Outputs back interim findings in `docs/FINDINGS.md`. |
+| DTBR `experiments_h3.py` (H3 runs) | 556 | Pre-registered. |
+
+Removing the grokking copy alone gives 13,124 lines (1.71x). Adding the vital-language scripts gives
+11,292 (1.99x); adding DTBR H3 as well gives 10,736 (2.09x).

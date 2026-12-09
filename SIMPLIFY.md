@@ -1,6 +1,7 @@
 # Simplification pass (branch `claude/nice-sagan-aqw29m`)
 
-The result is **1.25x fewer lines, not the 2-4x asked for.** Most of the remaining code is the
+The result is **1.15x fewer lines (22,421 on `main` -> 19,488 on this head, after round 4), not the
+2-4x asked for.** Most of the remaining code is the
 method record for pre-registered results whose inputs are not in the repo (29 GB of grokking
 traces, raw generations, a copyrighted corpus, live data snapshots). I could not rerun those
 instruments, so I did not rewrite them. Papers, figures and result files were left as they were.
@@ -10,7 +11,7 @@ instruments, so I did not rewrite them. Papers, figures and result files were le
 Counts use `git ls-files '*.py' | xargs cat | wc -l` and `lizard -l python --csv` on the same files.
 Decision points are the sum of (CCN - 1).
 
-| | before (e925ed6) | after | change |
+| | before (e925ed6) | after round 1 | change |
 |---|---|---|---|
 | Python LOC | 22,421 | 17,924 | -4,497 (1.25x) |
 | Python files | 144 | 120 | -24 |
@@ -20,7 +21,7 @@ Decision points are the sum of (CCN - 1).
 
 ## Abstractions questioned
 
-- **grokking: 6 phase-1 scripts and 3 fit modules.** Deleted `rg_flow`, `run_low_modulus_sweep` and `test_backlog_hypothesis`: they had hard-coded `D:/` paths and no callers. Deleted `trace_enrichment`: its input traces are not in the repo. `scaling_study` and `fit_competition` became one candidate-law table in `corrected_scaling_law`. Four figure scripts became `analysis/phase1_figures.py`.
+- **grokking: 6 phase-1 scripts and 3 fit modules.** Deleted `rg_flow`, `run_low_modulus_sweep` and `test_backlog_hypothesis`: they had hard-coded `D:/` paths and no callers. Deleted `trace_enrichment`: its input traces are not in the repo. `scaling_study` and `fit_competition` became one candidate-law table in `corrected_scaling_law`. `analysis/phase1_figures.py` draws the four phase-1 figures. The four phase-1 scripts it was folded from (`log_exponent_collapse`, `test_algorithmic_basin_theory`, `transition_zone_visualization`, `hound_dog_analysis`) were deleted in round 1 and restored verbatim from `main` in round 4, as the only generators of committed results (see "Round 4").
 - **grokking `survival_fit`:** three hand-written design matrices became one `Design` Literal and a `DESIGNS` table.
 - **DTBR `config/` package:** collapsed into one `config.py`. Distributions are now a pydantic union tagged by `kind`.
 - **DTBR samplers:** `agents`, `environment` and `distributions` are now one `sampling.py` that uses `match`/`assert_never`.
@@ -40,7 +41,7 @@ Decision points are the sum of (CCN - 1).
 | Function | before | after |
 |---|---|---|
 | `scaling_study.diagnostic_summary` | 31 | deleted |
-| `analysis/test_algorithmic_basin_theory.test_empirical_family_assignment` | 19 | deleted |
+| `analysis/test_algorithmic_basin_theory.test_empirical_family_assignment` | 19 | 19 (deleted in round 1, restored unedited in round 4) |
 | `survival_fit.fit_aft` | 19 | 12 |
 | `agents.sample` (DTBR) | 18 | `sample_agents` 7 + `_apply_correlations` 11 |
 | `distributions.sample_distribution` (DTBR) | 10 | 10 (now `match` + `assert_never`) |
@@ -78,7 +79,9 @@ Legacy files are on a per-file ratchet under `[tool.ruff.lint.per-file-ignores]`
 ## Remaining work
 
 - **Possible correctness bug (not fixed):** `survival_fit.select_runs` lists p=31 as censored, but `fit_aft` treats every row with a `grokking_epoch` as an event. p=31 therefore enters the fit as an exact event at tau=20000. The "-2.04" exponent in `SURVIVAL_FIT_RESULTS.md` probably does not reflect true censoring. Owner decision.
-- **Broken at baseline:** `expanded_scaling_validation.py` was deleted in round 2 (see below).
+- **Broken at baseline:** `expanded_scaling_validation.py` cannot run from this tree (it needs an
+  absent `examples/` tree). It was deleted in round 2 and restored verbatim from `main` in round 4 as
+  the only generator of committed results (see "Round 4").
 - **Large untouched instruments:**
   - `order_parameter_compare.py` (892 lines, `render_markdown` CC 75)
   - `sheaf_order_parameter.py` (562)
@@ -97,6 +100,8 @@ Legacy files are on a per-file ratchet under `[tool.ruff.lint.per-file-ignores]`
   `beta_diagnostic` reads). The script that produced them is at
   https://github.com/SyberLabs/papers/blob/e925ed6/grokking-scaling-theory/analysis/expanded_scaling_validation.py
   (`main` before this PR). Nothing else imported it.
+  **Reversed in round 4:** the script is the only generator of those committed results, so it was
+  restored verbatim from `main` (see "Round 4").
 - No research result, paper, figure or data file changed. The `survival_fit` finding above is
   still open and unchanged.
 
@@ -135,9 +140,32 @@ Collapse structure only; no feature removed and no research result changed.
 
 | Candidate | Lines | Note |
 | --- | ---: | --- |
-| `grokking-scaling-theory/` code here duplicates the separate `SyberLabs/grokking-scaling-theory` repo (which has its own 6,418-line copy) | 4,162 | Keep one home. This copy is the public one (`papers` is public, the other repo is private), so removing it removes public access. |
+| `grokking-scaling-theory/` code here duplicates the separate `SyberLabs/grokking-scaling-theory` repo (which has its own 6,418-line copy) | 6,364 (after round 4) | Keep one home. This copy is the public one (`papers` is public, the other repo is private), so removing it removes public access. |
 | vital-language exploratory `scripts/` (17 one-off analysis scripts) | 1,832 | Outputs back interim findings in `docs/FINDINGS.md`. |
 | DTBR `experiments_h3.py` (H3 runs) | 556 | Pre-registered. |
 
 Removing the grokking copy alone gives 13,124 lines (1.71x). Adding the vital-language scripts gives
-11,292 (1.99x); adding DTBR H3 as well gives 10,736 (2.09x).
+11,292 (1.99x); adding DTBR H3 as well gives 10,736 (2.09x). (Rechecked after round 4 from 19,488
+lines: the projections are unchanged because the restored scripts sit inside the grokking copy.)
+
+## Round 4 (2026-12-08): generators of committed results restored
+
+- Restored verbatim from `main` (e925ed6), unedited, as the only generators of committed results:
+  `grokking-scaling-theory/analysis/expanded_scaling_validation.py`, `hound_dog_analysis.py`,
+  `transition_zone_visualization.py`, `log_exponent_collapse.py` and `test_algorithmic_basin_theory.py`.
+  The last two are restored without certainty that they are the only generators: `phase1_figures.py`
+  also draws their figures, but that was not re-checked. All five are excluded from ruff in the root
+  `pyproject.toml` so they stay identical to the code that produced the results.
+- `run_low_modulus_sweep.py` stays deleted (owner decision pending). It wrote to a hard-coded path
+  outside the repository and ran a generator that was never in it, so rows 7 to 12 of
+  `data/empirical_scaling_runs.csv` (`source=local_sweep`) have no in-repository generator.
+- `DTBR` and `vital-language` now declare `requires-python = ">=3.11"`: the refactor uses
+  `typing.assert_never` and `datetime.UTC`, which need Python 3.11.
+- Nothing was re-run in round 4 and `./check.sh` was not run. No committed result file changed.
+
+| (same `wc -l` command as above) | round 3 end | round 4 end | original (e925ed6) |
+|---|---|---|---|
+| Python LOC | 17,286 | 19,488 | 22,421 (1.15x smaller cumulative) |
+| Python files | 119 | 124 | 144 |
+
+Functions and decision points were not recounted in round 4 (lizard was not available).

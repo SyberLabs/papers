@@ -5,7 +5,18 @@
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = ["**/data_cache", "**/outputs*"]
+extend-exclude = [
+  "**/data_cache",
+  "**/outputs*",
+  # Restored verbatim from e925ed6 as the only generators of committed grokking results
+  # (EXPANDED_SCALING_VALIDATION.md and its CSVs/figures, HOUND_DOG_FINDINGS.md tables, phase-1 figures).
+  # Kept unedited so the method record matches the committed results; do not lint-fix them.
+  "grokking-scaling-theory/analysis/expanded_scaling_validation.py",
+  "grokking-scaling-theory/analysis/hound_dog_analysis.py",
+  "grokking-scaling-theory/analysis/transition_zone_visualization.py",
+  "grokking-scaling-theory/analysis/log_exponent_collapse.py",
+  "grokking-scaling-theory/analysis/test_algorithmic_basin_theory.py",
+]
 
 [tool.ruff.lint]
 preview = true  # PLR1702 is a preview rule

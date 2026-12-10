@@ -13,27 +13,30 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import typer
 
-from .config import Config
-from .data import ingest
-from .data import schema
-from .hypercube import build_manifold
-from .simulation.study import run_study, run_controls
-from .simulation.metrics import aggregate, summarize
-from .validation import NULLS, null_advantage_table, measure_coupling, measure_multivariate_coupling, measure_phylo_community
-from .utils.rng import make_rng
-from .analysis import (
-    plot_discovery_curves,
-    plot_summary_bars,
-    plot_sensitivity,
-    plot_null_controls,
+from .analysis.figures import (
     plot_coupling,
-    plot_multivariate_coupling,
+    plot_discovery_curves,
     plot_m2_advantage,
+    plot_multivariate_coupling,
+    plot_null_controls,
+    plot_sensitivity,
+    plot_summary_bars,
 )
-from .utils import get_logger
+from .config import Config
+from .data import schema
+from .data.ingest import ingest
+from .hypercube.builder import build_manifold
+from .simulation.metrics import aggregate, summarize
+from .simulation.study import run_controls, run_study
+from .utils import get_logger, make_rng
+from .validation.controls import NULLS, null_advantage_table
+from .validation.coupling import measure_coupling
+from .validation.multivariate import measure_multivariate_coupling
+from .validation.phylo_community import measure_phylo_community
 
 app = typer.Typer(add_completion=False, help="Searching the Green Hypercube.")
 log = get_logger("cli")
@@ -44,6 +47,14 @@ def _load_config(config: str | None) -> Config:
         return Config.from_yaml(config)
     log.info("no config given; using built-in defaults")
     return Config()
+
+
+def _out_dir(cfg: Config, output: str | None) -> Path:
+    if output:
+        cfg.output_dir = output
+    out_dir = Path(cfg.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return out_dir
 
 
 def _prepare_manifold(cfg: Config, force: bool):
@@ -77,7 +88,8 @@ def info(
     typer.echo(f"  total reward    : {m.total_reward:.2f}")
     typer.echo(f"  eco edges       : {m.eco.number_of_edges()}")
     typer.echo(f"  bio edges       : {m.bio.number_of_edges()}")
-    typer.echo(f"  phylo distance  : median={_median_phylo(m):.2f}")
+    pos = m.D_phylo[m.D_phylo > 0]
+    typer.echo(f"  phylo distance  : median={float(np.median(pos)) if pos.size else 0.0:.2f}")
 
 
 @app.command()
@@ -88,13 +100,9 @@ def run(
 ):
     """Run the full strategy-comparison experiment."""
     cfg = _load_config(config)
-    if output:
-        cfg.output_dir = output
     if not cfg.strategies:
         raise typer.BadParameter("config has no strategies; see configs/ for examples")
-
-    out_dir = Path(cfg.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = _out_dir(cfg, output)
 
     exp = run_study(cfg, force=force)
 
@@ -116,6 +124,15 @@ def run(
     typer.echo(f"\nwrote results + figures to {out_dir.resolve()}")
 
 
+# swept parameter -> the config section that owns it
+SWEEP_SECTIONS = {
+    "signal_strength": "data",
+    "reward_density": "data",
+    "reward_top_frac": "manifold",
+    "observation_noise": "simulation",
+}
+
+
 @app.command()
 def sweep(
     param: str = typer.Option(..., help="signal_strength | reward_density | reward_top_frac | observation_noise."),
@@ -133,34 +150,18 @@ def sweep(
       advantage survives a real needle-in-haystack regime.
     """
     base = _load_config(config)
-    if output:
-        base.output_dir = output
-    out_dir = Path(base.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = _out_dir(base, output)
+    if param not in SWEEP_SECTIONS:
+        raise typer.BadParameter(f"param must be one of {', '.join(SWEEP_SECTIONS)}")
 
-    data_params = {"signal_strength", "reward_density"}
-    manifold_params = {"reward_top_frac"}
-    if param not in (data_params | manifold_params | {"observation_noise"}):
-        raise typer.BadParameter(
-            "param must be signal_strength, reward_density, reward_top_frac, "
-            "or observation_noise"
-        )
-
-    vals = [float(v) for v in values.split(",")]
     rows = []
-    for v in vals:
+    for v in [float(x) for x in values.split(",")]:
         cfg = copy.deepcopy(base)
-        force = param in data_params  # only data-generation changes rebuild the cache
-        if param == "signal_strength":
-            cfg.data.signal_strength = v
-        elif param == "reward_density":
-            cfg.data.reward_density = v
-        elif param == "reward_top_frac":
-            cfg.manifold.reward_top_frac = v
-        elif param == "observation_noise":
-            cfg.simulation.observation_noise = v
+        section = SWEEP_SECTIONS[param]
+        setattr(getattr(cfg, section), param, v)
         log.info("sweep %s=%s", param, v)
-        exp = run_study(cfg, force=force)
+        # only data-generation changes rebuild the cache
+        exp = run_study(cfg, force=section == "data")
         s = summarize(exp["results"])
         s[param] = v
         rows.append(s)
@@ -188,12 +189,9 @@ def controls(
     cue-specific nulls for the cue they rely on).
     """
     cfg = _load_config(config)
-    if output:
-        cfg.output_dir = output
     if not cfg.strategies:
         raise typer.BadParameter("config has no strategies")
-    out_dir = Path(cfg.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = _out_dir(cfg, output)
 
     conditions = [c.strip() for c in nulls.split(",") if c.strip()]
     unknown = [c for c in conditions if c not in NULLS]
@@ -266,69 +264,40 @@ def coupling(
     can exploit multivariate structure missed by single-channel tests.
     """
     cfg = _load_config(config)
-    if output:
-        cfg.output_dir = output
-    out_dir = Path(cfg.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = _out_dir(cfg, output)
 
     m = _prepare_manifold(cfg, force)
-
-    def _suffix(base: str = "coupling") -> str:
-        parts = []
-        if multivariate:
-            parts.append("multivariate")
-        if residual_reward:
-            parts.append("residual")
-        if control:
-            parts.append("controlled")
-        return f"{base}_{'_'.join(parts)}" if parts else base
-
     if residual_reward:
-        tbl = measure_coupling(
-            m, make_rng(cfg.seed + 5), n_perm=n_perm,
-            control=control, residual_reward=True,
-        )
-        suffix = "_residual"
-        if control:
-            suffix += "_controlled"
-        tbl.to_csv(out_dir / f"coupling{suffix}.csv", index=False)
-        plot_coupling(tbl, out_dir / f"coupling{suffix}.png")
-        label = "reward-residualized"
-        if control:
-            label += " + coverage-controlled"
+        tbl = measure_coupling(m, make_rng(cfg.seed + 5), n_perm=n_perm, control=control, residual_reward=True)
+        name = "coupling_residual" + ("_controlled" if control else "")
+        tbl.to_csv(out_dir / f"{name}.csv", index=False)
+        plot_coupling(tbl, out_dir / f"{name}.png")
+        label = "reward-residualized" + (" + coverage-controlled" if control else "")
         typer.echo(f"\n=== {label} cue->reward coupling (univariate) ===")
         typer.echo(tbl.to_string(index=False))
     else:
         tbl = measure_coupling(m, make_rng(cfg.seed + 5), n_perm=n_perm)
         tbl.to_csv(out_dir / "coupling.csv", index=False)
         plot_coupling(tbl, out_dir / "coupling.png")
-
         typer.echo("\n=== Measured cue->reward coupling (Spearman vs. permutation null) ===")
         typer.echo(tbl.to_string(index=False))
-
         if control:
             ctl = measure_coupling(m, make_rng(cfg.seed + 5), n_perm=n_perm, control=True)
             ctl.to_csv(out_dir / "coupling_controlled.csv", index=False)
-            merged = tbl[["channel", "observed", "p_value"]].merge(
-                ctl[["channel", "observed", "p_value"]],
-                on="channel", suffixes=("_raw", "_controlled"))
+            cols = ["channel", "observed", "p_value"]
+            merged = tbl[cols].merge(ctl[cols], on="channel", suffixes=("_raw", "_controlled"))
             typer.echo("\n=== Coverage-controlled coupling (partial on study effort) ===")
             typer.echo(merged.to_string(index=False))
-
     if multivariate:
         mv = measure_multivariate_coupling(
-            m, make_rng(cfg.seed + 6), n_perm=n_perm,
-            control=control, residual_reward=residual_reward,
+            m, make_rng(cfg.seed + 6), n_perm=n_perm, control=control, residual_reward=residual_reward
         )
-        mv_path = out_dir / f"{_suffix()}.csv"
-        mv.to_csv(mv_path, index=False)
-        plot_multivariate_coupling(mv, out_dir / f"{_suffix()}.png")
-        mv_label = "Multivariate (partial R²)"
-        if residual_reward:
-            mv_label += ", reward-residualized"
-        if control:
-            mv_label += ", coverage-controlled"
-        typer.echo(f"\n=== {mv_label} ===")
+        flags = [("multivariate", True), ("residual", residual_reward), ("controlled", control)]
+        name = "_".join(["coupling", *(f for f, on in flags if on)])
+        mv.to_csv(out_dir / f"{name}.csv", index=False)
+        plot_multivariate_coupling(mv, out_dir / f"{name}.png")
+        notes = [("reward-residualized", residual_reward), ("coverage-controlled", control)]
+        typer.echo(f"\n=== {', '.join(['Multivariate (partial R²)', *(n for n, on in notes if on)])} ===")
         typer.echo(mv.to_string(index=False))
 
     typer.echo(f"\nwrote coupling table + figure to {out_dir.resolve()}")
@@ -355,21 +324,14 @@ def m2_ladder_cmd(
     from .validation.m2_ladder import run_m2_ladder
 
     cfg = _load_config(config)
-    if output:
-        cfg.output_dir = output
-    out_dir = Path(cfg.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = _out_dir(cfg, output)
 
     results = run_m2_ladder(cfg, force=force)
+    for layer, table in results["high_doc_eco"].items():
+        if len(table):
+            table.to_csv(out_dir / f"high_doc_eco_{layer}.csv", index=False)
     for name, df in results.items():
-        if name == "high_doc_eco":
-            for layer, table in df.items():
-                if len(table):
-                    table.to_csv(out_dir / f"high_doc_eco_{layer}.csv", index=False)
-            continue
-        if name in ("tost_delta", "tost_delta_rationale"):
-            continue
-        if hasattr(df, "to_csv"):
+        if isinstance(df, pd.DataFrame):
             df.to_csv(out_dir / f"{name}.csv", index=False)
 
     plot_m2_advantage(results["advantage"], out_dir / "m2_advantage.png")
@@ -419,8 +381,8 @@ def matched_genuine_cmd(
     output: str = typer.Option("results/p8_matched_genuine", help="Output directory."),
 ):
     """P8: M2 genuine component at matched reward_top_frac (sensory TOST re-test)."""
-    from .validation.m2_matched import run_matched_genuine_batch, summarize_matched_genuine
     from .validation.m2_analysis import TOST_DELTA_AUDC, TOST_DELTA_RATIONALE
+    from .validation.m2_matched import run_matched_genuine_batch, summarize_matched_genuine
 
     out_dir = Path(output)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -463,10 +425,7 @@ def phylo_community_cmd(
     exists, and effort-matched nulls for NRI/NTI.
     """
     cfg = _load_config(config)
-    if output:
-        cfg.output_dir = output
-    out_dir = Path(cfg.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = _out_dir(cfg, output)
 
     cache = ingest(cfg.data, cfg.seed, force=force)
     m = build_manifold(cache, cfg.manifold)
@@ -504,13 +463,6 @@ def phylo_community_cmd(
         typer.echo("\n(no clades/genera enriched at p < 0.05 under label permutation)")
 
     typer.echo(f"\nwrote P7 results to {out_dir.resolve()}")
-
-
-def _median_phylo(m) -> float:
-    import numpy as np
-
-    pos = m.D_phylo[m.D_phylo > 0]
-    return float(np.median(pos)) if pos.size else 0.0
 
 
 if __name__ == "__main__":  # pragma: no cover

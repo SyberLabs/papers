@@ -7,13 +7,19 @@ Metrics tested vs the 33 existing ratings (ALL and CLEAN subset):
   - semantic x imagistic relationship: img-sem drift xcorr, and sem/img drift ratio
 Reference clean-subset correlations to beat: global_range +0.51, width -0.135.
 """
-import glob, hashlib, json, os, re, sys
+import os
+import re
+import sys
+
 import numpy as np
-import torch, open_clip
+import open_clip
+import torch
 from sentence_transformers import SentenceTransformer
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from vitality.metrics.soc_features import compute_soc
 from vitality.metrics.surface import tokenize_words
+from vitality.study.rated import load_rated
 
 TP = re.compile(r"(\b[A-D]\)\s|\bAnswer:|\\\(|\\\[|\\boxed|def |Input\b|"
                 r"lexicographically|Creative Commons|licensed under)", re.I)
@@ -25,18 +31,8 @@ def degen(t):
     return 1 if (len(TP.findall(t)) >= 2 or rep4 > 0.15) else 0
 
 
-def uid_of(run, pid, seed, cond):
-    return "p_" + hashlib.sha1(f"{run}|{pid}|{seed}|{cond}".encode()).hexdigest()[:10]
-
-
-key = json.load(open("study/key.json", encoding="utf-8"))
-rt = json.load(open("study/ratings_claude.json", encoding="utf-8"))["ratings"]
-tx = {}
-for f in glob.glob("outputs/longrun_*/longrun.jsonl"):
-    run = os.path.basename(os.path.dirname(f))
-    for line in open(f, encoding="utf-8"):
-        r = json.loads(line)
-        tx[uid_of(run, r["prompt_id"], r["seed"], r["condition"])] = r["text"]
+key, rt, records = load_rated()
+tx = {u: r["text"] for u, r in records.items()}
 
 sem = SentenceTransformer("all-MiniLM-L6-v2")
 soc_model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")

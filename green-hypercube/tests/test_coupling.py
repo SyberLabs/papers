@@ -8,12 +8,11 @@ sparsifier must impose the requested reward density without disturbing the cues.
 from __future__ import annotations
 
 import numpy as np
-
 from greenhypercube.config import DataConfig, ManifoldConfig
-from greenhypercube.data import ingest
-from greenhypercube.hypercube import build_manifold
-from greenhypercube.validation import measure_coupling
-from greenhypercube.utils.rng import make_rng
+from greenhypercube.data.ingest import ingest
+from greenhypercube.hypercube.builder import build_manifold
+from greenhypercube.utils import make_rng
+from greenhypercube.validation.coupling import measure_coupling
 
 N = 90
 

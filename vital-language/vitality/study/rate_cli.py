@@ -50,7 +50,7 @@ def interactive(manifest, rater):
                 while True:
                     raw = input(f"  {d} (0-100, {DIM_HELP[d]}): ").strip()
                     try:
-                        v = float(raw);
+                        v = float(raw)
                         if 0 <= v <= 100:
                             scores[d] = v; break
                     except ValueError:

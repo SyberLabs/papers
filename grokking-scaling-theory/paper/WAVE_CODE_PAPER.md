@@ -189,8 +189,13 @@ were recorded in the amendment before any real trace was analyzed.
 Grok time *decreases* monotonically from p=59 to p=113 in every family
 (e.g. mlp means ~4430 -> ~2660 -> ~2130), placing the entire study in the
 inverted (transition-zone) regime documented in
-`analysis/SURVIVAL_FIT_RESULTS.md` (zone exponent a = -2.04 +/- 0.20,
-censoring-aware). The pre-registration's assumption that these moduli
+`analysis/SURVIVAL_FIT_RESULTS.md` (historical zone exponent
+a = -2.04 +/- 0.20). (Historical, superseded: this sentence used to call
+that figure censoring-aware. It was computed with the pre-fix likelihood
+in `fit_aft`, which treated the censored p=31 run as an exact event at
+tau = 20000. It awaits the owner's rerun; see the note in that file. No
+conclusion here should rest on its value until the rerun exists.) The
+pre-registration's assumption that these moduli
 avoid the zone is void under the local protocol; all conclusions are
 scoped accordingly. The zone's extension to p >= 113, in four independent
 architecture families, is itself a replication-grade extension of the

@@ -141,7 +141,7 @@ The local sweep data (p = 37-53) is in a **transition zone** between algorithmic
 | Regime | p Range | Scaling | Mechanism |
 |--------|---------|---------|-----------|
 | Lookup Basin | p < 40 | tau -> infinity | Memorization fails |
-| **Transition Zone** | 40 <= p <= 80 | **tau ~ 1/p^2** (corrected 2026-07) | **Inversion Gap** (Basin competition) |
+| **Transition Zone** | 40 <= p <= 80 | **tau ~ 1/p^2** (corrected 2026-07; the AFT exponent cited for this is historical, see the correction below) | **Inversion Gap** (Basin competition) |
 | Fourier Basin | p > 80 | tau ~ p^2/log(p)^2 | Fourier algorithm dominance |
 
 ### Inverted Scaling in Transition Zone
@@ -174,13 +174,22 @@ the more efficient Fourier basin. Larger p = easier Fourier discovery.
 See `../experiments/VALIDATION_PROTOCOL.md` for full validation plan.
 
 **Correction (2026-07)**: the transition-zone label `tau ~ 1/p` has been
-revised to `tau ~ 1/p^2`. A censoring-aware AFT fit that uses the p=31 run
-as the observation `tau > 20000` gives exponent a = -2.04 +/- 0.20
-(excluding it: -1.77 +/- 0.22), and the tau * p^2 normalization collapses
-the zone better than tau * p (CV 0.14 vs 0.24 on all 8 measured points).
-Details and caveats: `SURVIVAL_FIT_RESULTS.md`. Note the suggestive
-symmetry with the forward p^2 law and its possible dataset-size (N ~ p^2)
-origin, testable by a train-fraction sweep at fixed p.
+revised to `tau ~ 1/p^2`. An AFT fit that included the p=31 run gave
+exponent a = -2.04 +/- 0.20 (excluding it: -1.77 +/- 0.22), and the
+tau * p^2 normalization collapses the zone better than tau * p (CV 0.14
+vs 0.24 on all 8 measured points).
+(Historical, superseded: this paragraph used to say that the -2.04 fit
+used p=31 as the observation `tau > 20000`. It did not: the figure was
+computed with the pre-fix likelihood in `fit_aft`, which treated p=31 as
+an exact event at tau = 20000. It awaits the owner's rerun; see the note
+in `analysis/SURVIVAL_FIT_RESULTS.md`. The part of this revision that
+rests on the -2.04 figure is withdrawn until the rerun exists; the
+-1.77 fit and the collapse comparison do not involve the censored p=31 run.)
+Details and caveats: `SURVIVAL_FIT_RESULTS.md`. Withdrawn pending the
+owner's rerun, because it depended on the censoring-corrected fit: the
+earlier note of "the suggestive symmetry with the forward p^2 law and its
+possible dataset-size (N ~ p^2) origin, testable by a train-fraction
+sweep at fixed p".
 
 ## Algorithmic Basin Theory
 

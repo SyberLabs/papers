@@ -26,29 +26,28 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from grokking_scaling_theory.sheaf_order_parameter import (  # noqa: E402
-    TraceArrays,
-    project_pca,
-    compute_order_parameters,
-)
 from grokking_scaling_theory.logical_cells import (  # noqa: E402
     d_logic_series,
     fourier_concentration,
 )
 from grokking_scaling_theory.order_parameter_compare import (  # noqa: E402
-    d_var_series,
-    _timing,
-    _timing_gated,
     _aux_diagnostics,
     _bootstrap_median_diff,
+    _timing,
+    _timing_gated,
+    d_var_series,
 )
 from grokking_scaling_theory.sharpening import analyze_trace as sharpening_trace  # noqa: E402
+from grokking_scaling_theory.sheaf_order_parameter import (  # noqa: E402
+    TraceArrays,
+    compute_order_parameters,
+    project_pca,
+)
 
 MAX_TIMING_CHECKPOINTS = 1000  # memory + cost cap; timing is cadence-insensitive
 
@@ -75,7 +74,7 @@ def main() -> None:
     out_path = args.out or f"analysis/{args.arch.upper()}_RESULTS.md"
 
     # ---- shallow concentration pool for D3 (final checkpoint only; cheap)
-    shallow_conc: List[float] = []
+    shallow_conc: list[float] = []
     for npz in sorted(trace_dir.glob("trace_*.npz")):
         arch = json.loads(npz.with_suffix(".json").read_text())["config"]["arch"]
         if arch not in ("mlp", "noskip", "residual"):
@@ -89,7 +88,7 @@ def main() -> None:
         print(f"[shallow pool] {npz.name}: conc {fc['mean']:.3f}", flush=True)
 
     # ---- deep5 traces
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append(f"# {args.arch} Arm Results (amendments 6-7)")
     lines.append("")
     lines.append(
@@ -105,11 +104,11 @@ def main() -> None:
     lines.append("| p | seed | grok epoch | censored | final val |")
     lines.append("|---:|---:|---:|:---:|---:|")
 
-    per_run: List[Dict[str, object]] = []
+    per_run: list[dict[str, object]] = []
     for npz in sorted(trace_dir.glob(f"trace_{args.arch}_*.npz")):
         meta = json.loads(npz.with_suffix(".json").read_text())
         cfg, res = meta["config"], meta["result"]
-        tau: Optional[int] = res["grokking_epoch"]
+        tau: int | None = res["grokking_epoch"]
         lines.append(
             f"| {cfg['modulus']} | {cfg['seed']} | {tau if tau else '-'} "
             f"| {'yes' if res['is_censored'] else 'no'} "
@@ -123,7 +122,7 @@ def main() -> None:
         ls = d_logic_series(trace)
         fc = fourier_concentration(trace.hidden[-1], trace.classes)
         covered_any = bool(np.any(ls["fourier_covered"] + ls["qr_covered"] > 0))
-        entry: Dict[str, object] = {
+        entry: dict[str, object] = {
             "p": cfg["modulus"], "seed": cfg["seed"], "tau": tau,
             "stride": stride,
             "purity_final": float(ls["max_two_sided_purity"][-1]),

@@ -41,16 +41,14 @@ import argparse
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
-from grokking_scaling_theory.sheaf_order_parameter import TraceArrays
 from grokking_scaling_theory.logical_cells import (
     proposition_family,
     unit_states,
-    PURITY,
 )
+from grokking_scaling_theory.sheaf_order_parameter import TraceArrays
 
 CONC_STRUCTURED = 0.5  # amendment 6 Part A item 2
 SQUARE_OVERTONE = 1.0 / 9.0
@@ -89,7 +87,7 @@ def _alias(k: int, p: int) -> int:
     return k
 
 
-def unit_metrics(X: np.ndarray, classes: np.ndarray) -> Dict[str, np.ndarray]:
+def unit_metrics(X: np.ndarray, classes: np.ndarray) -> dict[str, np.ndarray]:
     """Per-unit conc, overtone, purity at one checkpoint.
 
     conc_a     = max non-DC harmonic share of the class profile
@@ -152,7 +150,7 @@ class LayerSharpening:
     n_late_only: int
     s1_jaccard: float
     s2a_median_slope: float
-    s2a_ci: Tuple[float, float]
+    s2a_ci: tuple[float, float]
     s2b_onset_overtone: float
     s3_delta_bic: float
     s3_upper_mean: float
@@ -232,7 +230,7 @@ def layer_sharpening(
 
     # S2a: within-unit overtone slope among EARLY-structured units
     tnorm = np.linspace(0.0, 1.0, T)
-    slopes: List[float] = []
+    slopes: list[float] = []
     for a in sorted(early_set):
         # Overtone is only meaningful while the unit's profile IS structured
         # (registered S2a definition): a fading unit's noise-dominated
@@ -252,7 +250,7 @@ def layer_sharpening(
         s2a, s2a_ci = float("nan"), (float("nan"), float("nan"))
 
     # S2b: onset overtone of late-only structured units
-    onsets: List[float] = []
+    onsets: list[float] = []
     for a in late_only:
         crossings = np.flatnonzero(conc[:, a] >= CONC_STRUCTURED)
         if len(crossings):
@@ -357,7 +355,7 @@ def _world_trace(
     return TraceArrays(epochs=epochs, hidden=hidden, classes=classes)
 
 
-def run_gate_sg(seed: int = 0, verbose: bool = True) -> Dict[str, object]:
+def run_gate_sg(seed: int = 0, verbose: bool = True) -> dict[str, object]:
     """Both worlds must be classified correctly. AssertionError on failure."""
     ta = _world_trace("A", seed=seed)
     ra = layer_sharpening(ta.hidden, ta.classes, "worldA")
@@ -389,12 +387,12 @@ def run_gate_sg(seed: int = 0, verbose: bool = True) -> Dict[str, object]:
 # ---------------------------------------------------------------------------
 
 
-def analyze_trace(npz_path: Path) -> List[Tuple[str, LayerSharpening, str]]:
+def analyze_trace(npz_path: Path) -> list[tuple[str, LayerSharpening, str]]:
     """S-statistics for the deep layers of one trace (l2, final; l1 skipped
     as unstructured per finding 12). Shallow traces: final layer only."""
     raw = np.load(npz_path)
     classes = np.asarray(raw["classes"], dtype=int)
-    out: List[Tuple[str, LayerSharpening, str]] = []
+    out: list[tuple[str, LayerSharpening, str]] = []
 
     def _capped(key: str, max_t: int = 800) -> np.ndarray:
         # Memory discipline: keep the stored float16 dtype (per-checkpoint
@@ -432,7 +430,7 @@ def main() -> None:
         return
 
     trace_dir = Path(args.run)
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append("# Sharpening-Hypothesis Test Results (amendment 6, Part A)")
     lines.append("")
     lines.append(
@@ -444,7 +442,7 @@ def main() -> None:
     lines.append("| trace | layer | early/late/new units | S1 Jacc | S2a slope [CI] | S2b onset | S3 dBIC | verdict |")
     lines.append("|---|---|---|---:|---|---:|---:|---|")
 
-    verdicts: Dict[str, List[str]] = {}
+    verdicts: dict[str, list[str]] = {}
     for npz in sorted(trace_dir.glob("trace_*.npz")):
         meta = json.loads(npz.with_suffix(".json").read_text())
         arch = meta["config"]["arch"]

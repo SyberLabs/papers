@@ -27,20 +27,45 @@ is automatically pruned as zero-variance (reported as 0.0).
 
 ## Result
 
+> **Historical, superseded (2026-12-10).** The "Including censored (AFT)"
+> row below, and every number in this file derived from it (the exponent
+> -2.04 +/- 0.20 and the shift -1.77 -> -2.04), is not a result of the
+> censoring-aware method described above. It was computed with the
+> pre-fix likelihood in `fit_aft`, as on `main` (e925ed6). That
+> calculation treated any run with a populated `grokking_epoch` cell as an
+> event, so the censored p=31 row (`grokking_epoch` = `max_epochs` =
+> 20000, note `CENSORED`) entered the likelihood as an exact event at
+> tau = 20000, not as the survival term `tau > 20000` described above.
+> `fit_aft` now takes the event/censored split from `select_runs` and
+> censors at `max_epochs`. These numbers have not been recomputed. They
+> are kept only as a record, and they await the owner's local rerun of
+> `python -m grokking_scaling_theory.survival_fit`. Every interpretation
+> below that depends on the censoring-corrected fit (the second half of
+> item 1, and items 2 and 3) is withdrawn until that rerun exists. The
+> "Excluding censored" row contains no censored run and is not affected.
+
 | Treatment | a (p exponent) | se | sigma | logL |
 |---|---:|---:|---:|---:|
 | Excluding censored (status quo) | -1.766 | 0.218 | 0.141 | 4.83 |
-| Including censored (AFT) | **-2.040** | 0.201 | 0.164 | 3.92 |
+| Including censored (AFT); historical: pre-fix likelihood, superseded, pending rerun | **-2.040** | 0.201 | 0.164 | 3.92 |
 
 ## Interpretation
 
 1. **The transition zone is not `tau ~ 1/p`.** The documented `tau ~ k/p`
    label in `HOUND_DOG_FINDINGS.md` and `COLLAPSE_ANALYSIS_RESULTS.md`
    understates the inversion. Even excluding the censored point, the free
-   exponent is -1.77; with the censored point correctly used, it is
-   **-2.04 +/- 0.20**.
+   exponent is -1.77. (Withdrawn: this item used to add that "with the
+   censored point correctly used, it is **-2.04 +/- 0.20**". That figure
+   was computed with the pre-fix likelihood in `fit_aft`, which treated the
+   censored p=31 run as an exact event at tau = 20000, not as the observation
+   `tau > 20000`. It is historical and superseded, pending the owner's rerun.)
 
-2. **`tau ~ p^{-2}`: the inverted mirror of the forward law.** The
+2. **Withdrawn pending the owner's rerun.** This item depends on the
+   censoring-corrected exponent, and the -2.04 figure it relied on was
+   computed with the pre-fix likelihood (p=31 as an exact event at
+   tau = 20000). It is kept below as a record only and should not be
+   cited until the rerun exists.
+   **`tau ~ p^{-2}`: the inverted mirror of the forward law.** The
    censoring-corrected zone exponent is consistent with exactly -2, the
    mirror image of the `p^2` burden in the Fourier regime. This is either
    a coincidence of a small dataset or a structural clue: if escape from
@@ -53,7 +78,12 @@ is automatically pruned as zero-variance (reported as 0.0).
    train fraction changes N without changing p, and the two readings
    (`p^{-2}` as modulus scaling vs. `N^{-1}` as data scaling) decouple.
 
-3. **The censored point was load-bearing.** The exponent shift (-1.77 ->
+3. **Withdrawn pending the owner's rerun.** This item compares the
+   excluding-censored exponent with the historical -2.04 figure, which
+   was computed with the pre-fix likelihood (p=31 as an exact event at
+   tau = 20000), so the shift it describes is not a result of the
+   censoring-aware method. It is kept below as a record only.
+   **The censored point was load-bearing.** The exponent shift (-1.77 ->
    -2.04) exceeds one standard error and comes entirely from information
    that the previous workflow discarded. The p=31 run's failure to grok
    within budget is evidence, and using it moves a headline number.
@@ -65,6 +95,10 @@ is automatically pruned as zero-variance (reported as 0.0).
 - The published p=59 anchor is included as an event; its protocol differs
   from the local sweep. Rerunning with `modulus_range=(32, 80)` restricted
   to local sources is a one-line change and should be reported alongside.
+  `HOUND_DOG_FINDINGS.md` quotes a local-sources-only value,
+  -1.82 +/- 0.22. It is historical and unverified: no generator for it
+  exists in this repository, and if it came from this AFT fit it used the
+  same pre-fix likelihood. It is superseded, pending the owner's rerun.
 - Published anchor rows encode `max_epochs == grokking_epoch` (budget
   unknown), so censoring detection uses explicit notes markers only. New
   runs should record the true budget so detection can be structural.

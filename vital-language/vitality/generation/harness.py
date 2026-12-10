@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import Optional
 
 import numpy as np
 import torch
@@ -73,7 +72,7 @@ def generate(
     prompt: str,
     sampling: SamplingParams,
     condition: str,
-    modulator: Optional[LogitModulator] = None,
+    modulator: LogitModulator | None = None,
     use_chat_template: bool = True,
     device: str = "cpu",
 ) -> GenerationResult:

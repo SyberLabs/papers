@@ -9,7 +9,7 @@ import pandas as pd
 
 from ..config import Config
 from ..utils import get_logger
-from .m2_analysis import TOST_DELTA_AUDC, TOST_DELTA_RATIONALE, paired_genuine_component
+from .m2_analysis import paired_genuine_component
 from .m2_ladder import M2_CONDITIONS, _m2_advantage_summary, _with_degree_random
 
 log = get_logger("validation.m2_matched")

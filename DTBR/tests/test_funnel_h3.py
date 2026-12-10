@@ -12,23 +12,21 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-
-from dtbr_mc.agents import AgentSampler
 from dtbr_mc.behavior import get_model
-from dtbr_mc.config.schemas import AgentConfig, BehaviorWeights, EnvironmentConfig
-from dtbr_mc.environment import EnvironmentSampler
+from dtbr_mc.config import AgentConfig, BehaviorWeights, EnvironmentConfig
 from dtbr_mc.experiments_h3 import (
     identifiability_intent,
     run_experiment_004,
     run_h3a,
 )
+from dtbr_mc.sampling import sample_agents, sample_environment
 from dtbr_mc.simulation import SimulationConfig, Simulator
 
 
 def _pop(n=3000, seed=0):
     rng = np.random.default_rng(seed)
-    a = AgentSampler(AgentConfig()).sample(n, rng)
-    e = EnvironmentSampler(EnvironmentConfig()).sample(n, rng)
+    a = sample_agents(AgentConfig(), n, rng)
+    e = sample_environment(EnvironmentConfig(), n, rng)
     return a, e
 
 

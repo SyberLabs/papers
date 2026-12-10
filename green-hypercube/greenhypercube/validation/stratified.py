@@ -11,9 +11,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ..hypercube import Manifold
-from ..utils import get_logger
-from ..utils.rng import RNG
+from ..hypercube.manifold import Manifold
+from ..utils import RNG, get_logger
 from .controls import effort_index
 from .coupling import _channel_weights, _statistic
 from .residual import rank_residualize

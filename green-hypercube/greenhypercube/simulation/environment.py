@@ -14,8 +14,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..hypercube import Manifold
-from ..utils.rng import RNG
+from ..hypercube.manifold import Manifold
+from ..utils import RNG
 
 
 class Environment:

@@ -17,9 +17,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 
-from ..hypercube import Manifold
-from ..utils import get_logger
-from ..utils.rng import RNG
+from ..hypercube.manifold import Manifold
+from ..utils import RNG, get_logger
 from .coupling import _channel_weights
 from .residual import depth_correlation, rank_residualize
 

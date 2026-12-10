@@ -6,10 +6,13 @@ CLIP text-encoder embeds a sentence by its evoked-visual-scene content, not its
 propositional meaning -- our 'imagistic embedding'. We compute both trajectories
 and compare.
 """
-import os, re, sys
+import os
+import re
+import sys
+
 import numpy as np
-import torch
 import open_clip
+import torch
 from sentence_transformers import SentenceTransformer
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

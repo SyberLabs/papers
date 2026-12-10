@@ -37,18 +37,7 @@ from .surface import split_sentences, tokenize_words
 # crude but defensible concreteness lexicon cues. Real version would use a
 # concreteness norm table (Brysbaert); this is a computable proxy: sensory verbs,
 # body/nature/object nouns, and we add proper-noun + numeral density separately.
-_SENSORY = set("""
-saw see seen look looked watching watched glance stare gaze
-heard hear sound noise silence ring hum whisper rustle echo
-touch felt feel cold warm hot wet dry rough smooth soft hard
-smell scent fragrance reek
-taste bitter sweet salt sour
-light dark shadow glow gleam shine bright dim
-red blue green yellow black white gray golden silver
-stone water river sea ocean tree wood grass field sky moon sun rain wind snow
-hand face eye eyes hair skin mouth lips breath
-door window wall floor roof table chair bed lamp candle key glass
-""".split())
+_SENSORY = set(["saw", "see", "seen", "look", "looked", "watching", "watched", "glance", "stare", "gaze", "heard", "hear", "sound", "noise", "silence", "ring", "hum", "whisper", "rustle", "echo", "touch", "felt", "feel", "cold", "warm", "hot", "wet", "dry", "rough", "smooth", "soft", "hard", "smell", "scent", "fragrance", "reek", "taste", "bitter", "sweet", "salt", "sour", "light", "dark", "shadow", "glow", "gleam", "shine", "bright", "dim", "red", "blue", "green", "yellow", "black", "white", "gray", "golden", "silver", "stone", "water", "river", "sea", "ocean", "tree", "wood", "grass", "field", "sky", "moon", "sun", "rain", "wind", "snow", "hand", "face", "eye", "eyes", "hair", "skin", "mouth", "lips", "breath", "door", "window", "wall", "floor", "roof", "table", "chair", "bed", "lamp", "candle", "key", "glass"])
 
 
 @dataclass

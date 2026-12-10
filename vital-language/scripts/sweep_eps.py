@@ -22,19 +22,18 @@ import json
 import os
 import sys
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-import numpy as np
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from vitality.generation.model import load_model
-from vitality.generation.harness import SamplingParams, generate
 from vitality.generation.conditions import build_conditions
-from vitality.metrics.surface import compute_surface, tokenize_words
-from vitality.metrics.mfdfa import mfdfa
+from vitality.generation.harness import SamplingParams, generate
+from vitality.generation.model import load_model
 from vitality.metrics.coherence import compute_coherence
+from vitality.metrics.mfdfa import mfdfa
+from vitality.metrics.surface import compute_surface, tokenize_words
 
 MODULATED = {"logit_chaos", "logit_matched", "logit_white"}
 REFERENCES = {"baseline", "sampling", "prompt_only"}
@@ -88,7 +87,7 @@ def main():
     model, tok = load_model(model_name, device)
     m = cfg["modulation"]
 
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    run_id = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     out_dir = os.path.join(cfg["out_dir"], f"sweep_{run_id}")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "sweep.jsonl")

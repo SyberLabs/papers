@@ -142,9 +142,9 @@ class Config(BaseModel):
     strategies: list[StrategyConfig] = Field(default_factory=list)
 
     @classmethod
-    def from_yaml(cls, path: str | Path) -> "Config":
+    def from_yaml(cls, path: str | Path) -> Config:
         """Load and validate a config from a YAML file."""
-        with open(path, "r", encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             raw = yaml.safe_load(fh) or {}
         return cls.model_validate(raw)
 

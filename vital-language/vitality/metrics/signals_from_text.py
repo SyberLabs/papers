@@ -30,13 +30,3 @@ def sentence_length_series(text: str) -> np.ndarray:
     """Words per sentence, in document order (the IFJ signal)."""
     sents = split_sentences(text)
     return np.array([len(tokenize_words(s)) for s in sents], dtype=np.float64)
-
-
-def series_from_text(text: str, surprisal: np.ndarray | None, name: str) -> np.ndarray:
-    if name == "surprisal":
-        if surprisal is None:
-            raise ValueError("surprisal series requested but no surprisal provided")
-        return surprisal_series(surprisal)
-    if name == "sentence_length":
-        return sentence_length_series(text)
-    raise ValueError(f"unknown series '{name}'")

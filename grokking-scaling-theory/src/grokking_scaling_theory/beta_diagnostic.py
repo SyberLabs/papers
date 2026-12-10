@@ -1,40 +1,9 @@
-"""
-grokking_scaling_theory.beta_diagnostic
----------------------------------------
-The weight-decay exponent as a bottleneck diagnostic.
+"""The weight-decay exponent as a bottleneck diagnostic.
 
-Claim under test
-================
-In the (M, R, D) effective theory, if the microscopic memorization dynamics
-are ``dM/dt = -a1 * wd * M`` (i.e. beta = 1 microscopically), then the
-*measured* local exponent
+``beta_eff = -d log(tau) / d log(wd)`` from trace-backed runs: near 1 means
+cleanup-limited, near 0 formation-limited, in between a crossover. See
+``paper/BETA_BOTTLENECK_SECTION.md``.
 
-    beta_eff(p, wd, arch) = - d log(tau) / d log(wd)
-
-is an emergent property of the coupled stopping time and identifies which
-latent clock binds:
-
-    beta_eff -> 1   cleanup-limited (M-gated: rule structure forms early,
-                    deployment waits on memorization decay)
-    beta_eff -> 0   formation-limited (R-gated: cleanup finishes early,
-                    grokking waits on rule formation)
-    0 < beta_eff < 1  crossover regime (clocks comparable)
-
-Predictions:
-    P1  Families whose traces show early-R / late-D should measure
-        beta_eff ~ 1.  (Residual family.)
-    P2  Formation-limited families should show beta_eff decreasing with p
-        inside the Fourier regime, since tau_R ~ p^2/log(p)^2 grows.
-    P3  Discriminator vs. a genuinely fractional mechanism (heterogeneous
-        dissipation spectrum): the crossover account predicts beta_eff
-        drifts across a wide wd ladder; a true fractional exponent
-        predicts beta_eff stable across decades of wd.
-
-This module computes beta_eff from the trace-backed scaling table and
-emits a summary suitable for the analysis directory.
-
-Usage
-=====
     python -m grokking_scaling_theory.beta_diagnostic
 """
 
@@ -43,65 +12,70 @@ from __future__ import annotations
 import csv
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Literal
 
 import numpy as np
 
-DEFAULT_TABLE = (
-    Path(__file__).resolve().parents[2] / "analysis" / "expanded_scaling_runs.csv"
-)
+DEFAULT_TABLE = Path(__file__).resolve().parents[2] / "analysis" / "expanded_scaling_runs.csv"
+LadderKey = tuple[str, str, int]
+Ladders = dict[LadderKey, dict[float, float]]
 
 
 @dataclass(frozen=True)
 class BetaEstimate:
-    """One local or ladder-level beta estimate."""
-
     group: str
     architecture: str
     modulus: int
     wd_low: float
     wd_high: float
     beta: float
-    kind: str  # "pairwise" or "ladder"
+    kind: Literal["pairwise", "ladder"]
     n_points: int
 
 
-def load_ladders(
-    csv_path: Path = DEFAULT_TABLE, measured_only: bool = True
-) -> Dict[Tuple[str, str, int], Dict[float, float]]:
-    """Group grokking times into (group, architecture, modulus) -> {wd: tau}."""
-    ladders: Dict[Tuple[str, str, int], Dict[float, float]] = {}
+@dataclass(frozen=True)
+class ArchSummary:
+    n: int
+    beta_mean: float
+    beta_std: float
+    dbeta_dlogp: float | None
+
+
+def _parse(row: dict[str, str]) -> tuple[LadderKey, float, float] | None:
+    try:
+        tau, wd, p = float(row["grokking_epoch"]), float(row["weight_decay"]), int(row["modulus"])
+    except (KeyError, ValueError):
+        return None
+    return (row.get("group", "unknown"), row.get("architecture", "unknown"), p), wd, tau
+
+
+def load_ladders(csv_path: Path = DEFAULT_TABLE, measured_only: bool = True) -> Ladders:
+    """(group, architecture, modulus) -> {wd: tau}."""
+    ladders: Ladders = {}
     with open(csv_path, newline="") as handle:
         for row in csv.DictReader(handle):
-            if measured_only and row.get("measured", "True").strip().lower() != "true":
+            parsed = _parse(row)
+            if parsed is None or (measured_only and row.get("measured", "True").strip().lower() != "true"):
                 continue
-            try:
-                tau = float(row["grokking_epoch"])
-                wd = float(row["weight_decay"])
-                p = int(row["modulus"])
-            except (KeyError, ValueError):
-                continue
-            key = (row.get("group", "unknown"), row.get("architecture", "unknown"), p)
+            key, wd, tau = parsed
             ladders.setdefault(key, {})[wd] = tau
     return ladders
 
 
-def pairwise_betas(ladders: Dict[Tuple[str, str, int], Dict[float, float]]) -> List[BetaEstimate]:
+def pairwise_betas(ladders: Ladders) -> list[BetaEstimate]:
     """Local slopes between adjacent weight-decay points at fixed modulus."""
-    estimates: List[BetaEstimate] = []
+    out = []
     for (group, arch, p), ladder in sorted(ladders.items()):
         wds = sorted(ladder)
-        for w1, w2 in zip(wds, wds[1:]):
+        for w1, w2 in zip(wds, wds[1:], strict=False):
             beta = -np.log(ladder[w2] / ladder[w1]) / np.log(w2 / w1)
-            estimates.append(
-                BetaEstimate(group, arch, p, w1, w2, float(beta), "pairwise", 2)
-            )
-    return estimates
+            out.append(BetaEstimate(group, arch, p, w1, w2, float(beta), "pairwise", 2))
+    return out
 
 
-def ladder_betas(ladders: Dict[Tuple[str, str, int], Dict[float, float]]) -> List[BetaEstimate]:
-    """Least-squares beta over full wd ladders with >= 3 points."""
-    estimates: List[BetaEstimate] = []
+def ladder_betas(ladders: Ladders) -> list[BetaEstimate]:
+    """Least-squares beta over full ladders with at least three points."""
+    out = []
     for (group, arch, p), ladder in sorted(ladders.items()):
         if len(ladder) < 3:
             continue
@@ -109,39 +83,26 @@ def ladder_betas(ladders: Dict[Tuple[str, str, int], Dict[float, float]]) -> Lis
         taus = np.array([ladder[w] for w in wds])
         X = np.column_stack([np.ones_like(wds), -np.log(wds)])
         coef, *_ = np.linalg.lstsq(X, np.log(taus), rcond=None)
-        estimates.append(
-            BetaEstimate(
-                group, arch, p, float(wds[0]), float(wds[-1]),
-                float(coef[1]), "ladder", len(wds),
-            )
-        )
-    return estimates
+        out.append(BetaEstimate(group, arch, p, float(wds[0]), float(wds[-1]), float(coef[1]), "ladder", len(wds)))
+    return out
 
 
-def architecture_summary(estimates: List[BetaEstimate]) -> Dict[str, Dict[str, float]]:
-    """Mean/std of pairwise beta per architecture, plus the p-trend slope."""
-    summary: Dict[str, Dict[str, float]] = {}
-    by_arch: Dict[str, List[BetaEstimate]] = {}
+def architecture_summary(estimates: list[BetaEstimate]) -> dict[str, ArchSummary]:
+    """Mean/std of pairwise beta per architecture, plus the slope against log p."""
+    by_arch: dict[str, list[BetaEstimate]] = {}
     for est in estimates:
         if est.kind == "pairwise":
             by_arch.setdefault(est.architecture, []).append(est)
+    summary = {}
     for arch, ests in sorted(by_arch.items()):
         betas = np.array([e.beta for e in ests])
         moduli = np.array([e.modulus for e in ests], dtype=float)
-        entry = {
-            "n": float(len(ests)),
-            "beta_mean": float(np.mean(betas)),
-            "beta_std": float(np.std(betas)),
-        }
-        if len(set(moduli)) >= 2:
-            slope = np.polyfit(np.log(moduli), betas, 1)[0]
-            entry["dbeta_dlogp"] = float(slope)
-        summary[arch] = entry
+        slope = float(np.polyfit(np.log(moduli), betas, 1)[0]) if len(set(moduli)) >= 2 else None
+        summary[arch] = ArchSummary(len(ests), float(np.mean(betas)), float(np.std(betas)), slope)
     return summary
 
 
 def classify(beta_mean: float, beta_std: float) -> str:
-    """Coarse bottleneck classification with an honest uncertainty gate."""
     if beta_std > 0.15:
         return "indeterminate (spread too large)"
     if beta_mean >= 0.95:
@@ -151,41 +112,34 @@ def classify(beta_mean: float, beta_std: float) -> str:
     return "crossover (clocks comparable)"
 
 
-def format_report(
-    estimates: List[BetaEstimate], summary: Dict[str, Dict[str, float]]
-) -> str:
-    lines: List[str] = []
-    lines.append("=" * 78)
-    lines.append(" WEIGHT-DECAY EXPONENT AS BOTTLENECK DIAGNOSTIC")
-    lines.append("   beta_eff = -d log(tau) / d log(wd), trace-backed points only")
-    lines.append("=" * 78)
-    lines.append(f" {'group':16s} {'arch':9s} {'p':>4s} {'wd range':>12s} {'beta':>7s} {'kind':>9s}")
-    for est in estimates:
-        lines.append(
-            f" {est.group:16s} {est.architecture:9s} {est.modulus:4d}"
-            f" {est.wd_low:5.2f}->{est.wd_high:4.2f} {est.beta:7.3f} {est.kind:>9s}"
-        )
+def format_report(estimates: list[BetaEstimate], summary: dict[str, ArchSummary]) -> str:
+    lines = [
+        "=" * 78,
+        " WEIGHT-DECAY EXPONENT AS BOTTLENECK DIAGNOSTIC",
+        "   beta_eff = -d log(tau) / d log(wd), trace-backed points only",
+        "=" * 78,
+        f" {'group':16s} {'arch':9s} {'p':>4s} {'wd range':>12s} {'beta':>7s} {'kind':>9s}",
+    ]
+    lines += [
+        f" {e.group:16s} {e.architecture:9s} {e.modulus:4d}"
+        f" {e.wd_low:5.2f}->{e.wd_high:4.2f} {e.beta:7.3f} {e.kind:>9s}"
+        for e in estimates
+    ]
     lines.append("-" * 78)
-    for arch, entry in summary.items():
-        cls = classify(entry["beta_mean"], entry["beta_std"])
-        trend = (
-            f"  d(beta)/d(log p) = {entry['dbeta_dlogp']:+.3f}"
-            if "dbeta_dlogp" in entry
-            else ""
-        )
+    for arch, s in summary.items():
+        trend = "" if s.dbeta_dlogp is None else f"  d(beta)/d(log p) = {s.dbeta_dlogp:+.3f}"
         lines.append(
-            f" {arch:9s} beta = {entry['beta_mean']:.3f} +/- {entry['beta_std']:.3f}"
-            f" (n={int(entry['n'])})  -> {cls}{trend}"
+            f" {arch:9s} beta = {s.beta_mean:.3f} +/- {s.beta_std:.3f}"
+            f" (n={s.n})  -> {classify(s.beta_mean, s.beta_std)}{trend}"
         )
     lines.append("=" * 78)
     return "\n".join(lines)
 
 
-def main(csv_path: Optional[Path] = None) -> None:
-    ladders = load_ladders(csv_path or DEFAULT_TABLE)
+def main(csv_path: Path = DEFAULT_TABLE) -> None:
+    ladders = load_ladders(csv_path)
     estimates = pairwise_betas(ladders) + ladder_betas(ladders)
-    summary = architecture_summary(estimates)
-    print(format_report(estimates, summary))
+    print(format_report(estimates, architecture_summary(estimates)))
 
 
 if __name__ == "__main__":

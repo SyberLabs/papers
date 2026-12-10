@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import numpy as np
-
-from greenhypercube.config import StrategyConfig, SimulationConfig
-from greenhypercube.strategies import build_strategy, STRATEGY_KINDS
+from greenhypercube.config import StrategyConfig
 from greenhypercube.simulation.engine import run_episode
-from greenhypercube.utils.rng import make_rng
+from greenhypercube.strategies import STRATEGY_KINDS, build_strategy
+from greenhypercube.utils import make_rng
 
 
 def _run(kind, manifold, budget=300, params=None, seed=0):

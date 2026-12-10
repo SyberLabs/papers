@@ -1,0 +1,39 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: pytest (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: DTBR
+            install: -r DTBR/requirements.txt
+          - project: grokking-scaling-theory
+            install: "'numpy>=1.24' 'pandas>=2.0' 'scipy>=1.10'"
+          - project: green-hypercube
+            install: -r green-hypercube/requirements.txt
+          - project: vital-language
+            install: --extra-index-url https://download.pytorch.org/whl/cpu -r vital-language/requirements.txt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install pytest ${{ matrix.install }}
+      - name: Run pytest
+        working-directory: ${{ matrix.project }}
+        run: python -m pytest -q -p no:cacheprovider tests

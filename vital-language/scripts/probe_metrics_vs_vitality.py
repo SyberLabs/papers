@@ -4,25 +4,17 @@ Tests GPT's "multifractality != entropy" claim by putting surprisal WIDTH
 (noisy per-passage MFDFA), surprisal MEAN (entropy proxy), surprisal STD
 (burstiness), and perplexity side by side against vitality ratings.
 """
-import glob, hashlib, json, os
+import os
+import sys
+
 import numpy as np
 
-key = json.load(open("study/key.json", encoding="utf-8"))
-rt = json.load(open("study/ratings_claude.json", encoding="utf-8"))["ratings"]
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from vitality.study.rated import load_rated
 
-
-def uid_of(run, pid, seed, cond):
-    h = hashlib.sha1(f"{run}|{pid}|{seed}|{cond}".encode()).hexdigest()[:10]
-    return "p_" + h
-
-
-sm = {}  # uid -> (mean_surprisal, std_surprisal)
-for f in glob.glob("outputs/longrun_*/longrun.jsonl"):
-    run = os.path.basename(os.path.dirname(f))
-    for line in open(f, encoding="utf-8"):
-        r = json.loads(line)
-        u = uid_of(run, r["prompt_id"], r["seed"], r["condition"])
-        sm[u] = (r["surface"]["surprisal_mean"], r["surface"]["surprisal_std"])
+key, rt, records = load_rated()
+# uid -> (mean_surprisal, std_surprisal)
+sm = {u: (r["surface"]["surprisal_mean"], r["surface"]["surprisal_std"]) for u, r in records.items()}
 
 rows = []
 for u, rr in rt.items():

@@ -7,7 +7,7 @@ name = "vital-language"
 version = "0.1.0"
 description = "Research harness for testing coherence, agency, and structural vitality in language-model prose."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "SyberLabs" }]
 dependencies = [

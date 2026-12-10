@@ -22,10 +22,10 @@ import numpy as np
 import pandas as pd
 
 from ..config import ManifoldConfig
+from ..data import schema
 from ..utils import ParquetCache, get_logger
 from .manifold import Manifold
 from .phylo import patristic_matrix
-from ..data import schema
 
 log = get_logger("hypercube.builder")
 
@@ -262,50 +262,37 @@ def _cooccurrence_graph(
     n: int, sid_index: dict[int, int], occurrences: pd.DataFrame, threshold: float
 ) -> nx.Graph:
     """Link species whose site sets overlap (Jaccard) above ``threshold``."""
-    g = nx.Graph()
-    g.add_nodes_from(range(n))
-    if not len(occurrences):
-        return g
-    sets: dict[int, set[int]] = {}
-    for sid, grp in occurrences.groupby("species_id"):
-        i = sid_index.get(int(sid))
-        if i is not None:
-            sets[i] = set(int(s) for s in grp["site_id"])
-    # Invert to candidate pairs sharing at least one site (keeps it sparse).
-    site_to_species: dict[int, list[int]] = {}
-    for i, ss in sets.items():
-        for s in ss:
-            site_to_species.setdefault(s, []).append(i)
-    candidates: set[tuple[int, int]] = set()
-    for members in site_to_species.values():
-        for a, b in combinations(sorted(set(members)), 2):
-            candidates.add((a, b))
-    for a, b in candidates:
-        j = _jaccard(sets[a], sets[b])
-        if j >= threshold:
-            g.add_edge(a, b, weight=j)
-    return g
+    return _shared_graph(n, sid_index, occurrences, ("site_id", int), threshold)
 
 
 def _association_graph(
     n: int, sid_index: dict[int, int], interactions: pd.DataFrame, threshold: float
 ) -> nx.Graph:
     """Link species sharing animal associates (Jaccard) above ``threshold``."""
+    return _shared_graph(n, sid_index, interactions, ("animal_taxon", str), threshold)
+
+
+def _shared_graph(
+    n: int, sid_index: dict[int, int], frame: pd.DataFrame, column: tuple[str, type], threshold: float
+) -> nx.Graph:
+    """Jaccard graph over the sets of ``column`` values each species has."""
+    name, kind = column
     g = nx.Graph()
     g.add_nodes_from(range(n))
-    if not len(interactions):
+    if not len(frame):
         return g
-    sets: dict[int, set[str]] = {}
-    for sid, grp in interactions.groupby("species_id"):
+    sets: dict[int, set] = {}
+    for sid, grp in frame.groupby("species_id"):
         i = sid_index.get(int(sid))
         if i is not None:
-            sets[i] = set(str(a) for a in grp["animal_taxon"])
-    animal_to_species: dict[str, list[int]] = {}
-    for i, aset in sets.items():
-        for a in aset:
-            animal_to_species.setdefault(a, []).append(i)
+            sets[i] = set(kind(v) for v in grp[name])
+    # Invert to candidate pairs sharing at least one value (keeps it sparse).
+    value_to_species: dict[object, list[int]] = {}
+    for i, values in sets.items():
+        for v in values:
+            value_to_species.setdefault(v, []).append(i)
     candidates: set[tuple[int, int]] = set()
-    for members in animal_to_species.values():
+    for members in value_to_species.values():
         for a, b in combinations(sorted(set(members)), 2):
             candidates.add((a, b))
     for a, b in candidates:

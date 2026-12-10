@@ -56,14 +56,12 @@ from __future__ import annotations
 import argparse
 import json
 import random
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
 from torch import nn, optim
-
 
 # ---------------------------------------------------------------------------
 # Models  (mlp = SoftRose, residual = ResidualRose; matched width/params)
@@ -171,9 +169,9 @@ class DeepRose(nn.Module):
         self.relu = nn.ReLU()
         self.readout = nn.Linear(hidden_dim, vocab_size)
 
-    def hidden_all(self, x: torch.Tensor) -> List[torch.Tensor]:
+    def hidden_all(self, x: torch.Tensor) -> list[torch.Tensor]:
         h = self.embedding(x).view(x.shape[0], -1)
-        outs: List[torch.Tensor] = []
+        outs: list[torch.Tensor] = []
         for layer in self.layers:
             h = self.relu(layer(h))
             outs.append(h)
@@ -219,7 +217,7 @@ def build_model(arch: str, modulus: int, embed_dim: int, hidden_dim: int) -> nn.
 
 def make_dataset(
     modulus: int, train_fraction: float, seed: int
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Full pair table (a, b) -> (a + b) mod p, split by train_fraction.
 
     The split uses a numpy Generator seeded from ``seed`` so the same seed
@@ -283,7 +281,7 @@ class RunResult:
     steps_per_epoch: int
     budget_epochs: int
     grokking_threshold: float  # val-acc %% defining tau (amendment 3, item 1)
-    grokking_epoch: Optional[int]
+    grokking_epoch: int | None
     is_censored: bool
     n_train: int
     n_val: int
@@ -336,17 +334,17 @@ def train_and_log(cfg: RunConfig, out_dir: Path, verbose: bool = True) -> RunRes
     batch_size = n_train  # full-batch, matching the existing loop
     steps_per_epoch = 1
 
-    epochs_logged: List[int] = []
-    hidden_logged: List[np.ndarray] = []
-    val_acc_logged: List[float] = []
-    train_acc_logged: List[float] = []
+    epochs_logged: list[int] = []
+    hidden_logged: list[np.ndarray] = []
+    val_acc_logged: list[float] = []
+    train_acc_logged: list[float] = []
 
-    grok_epoch: Optional[int] = None
+    grok_epoch: int | None = None
     stop_epoch = cfg.budget_epochs
     final_val_acc = 0.0
 
-    epochs_aux_logged: List[int] = []
-    hidden_aux_logged: List[List[np.ndarray]] = []  # per aux ckpt: [h1, h2, ...]
+    epochs_aux_logged: list[int] = []
+    hidden_aux_logged: list[list[np.ndarray]] = []  # per aux ckpt: [h1, h2, ...]
 
     def checkpoint(epoch: int) -> None:
         model.eval()
@@ -426,7 +424,7 @@ def train_and_log(cfg: RunConfig, out_dir: Path, verbose: bool = True) -> RunRes
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = f"trace_{cfg.arch}_p{cfg.modulus}_s{cfg.seed}"
     npz_path = out_dir / f"{stem}.npz"
-    extra: Dict[str, np.ndarray] = {}
+    extra: dict[str, np.ndarray] = {}
     if hidden_aux_logged:
         for li in range(len(hidden_aux_logged[0])):
             extra[f"hidden_l{li + 1}"] = np.stack(
@@ -506,7 +504,7 @@ SWEEP_ARCHS = ("mlp", "residual")
 SWEEP_SEEDS = (0, 1, 2)
 
 
-def build_configs(args: argparse.Namespace) -> List[RunConfig]:
+def build_configs(args: argparse.Namespace) -> list[RunConfig]:
     if args.sweep:
         archs = (
             tuple(args.sweep_archs.split(",")) if args.sweep_archs else SWEEP_ARCHS

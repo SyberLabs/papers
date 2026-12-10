@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from ..hypercube import Manifold
+from ..hypercube.manifold import Manifold
 from .controls import effort_index
 
 EFFORT_STRAT_NULL = "permute_reward_within_effort"

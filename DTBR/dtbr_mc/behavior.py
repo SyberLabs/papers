@@ -27,13 +27,14 @@ other) can be reinstated by registering a different model.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Literal, assert_never
 
 import numpy as np
 import pandas as pd
 
-from dtbr_mc.config.schemas import BehaviorWeights
+from dtbr_mc.config import BehaviorWeights
 
 
 @dataclass
@@ -84,10 +85,12 @@ def register_model(name: str) -> Callable[[BehaviorModel], BehaviorModel]:
 
 
 def _clip(x: np.ndarray) -> np.ndarray:
-    return np.clip(x, 0.0, 1.0)
+    return np.asarray(np.clip(x, 0.0, 1.0), dtype=float)
 
 
-def _common(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights):
+def _common(
+    a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Shared intermediates used by all models."""
     p_encounter = _clip(
         w.enc_visibility * e["visibility"].to_numpy()
@@ -123,54 +126,36 @@ def _drive(a: pd.DataFrame, w: BehaviorWeights, curiosity: np.ndarray) -> np.nda
     )
 
 
-@register_model("baseline")
-def baseline_model(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights) -> BehaviorResult:
-    """Caution acts purely as a brake; no prestige-inversion backfire.
+Additive = Literal["baseline", "backfire", "linear"]
 
-    This is the "intended" reading. Because comprehension is gated 0.7 on
-    interpretive capacity, the semantic-clarity channel into caution is throttled
-    when capacity is low, whereas phenomenological caution feeds caution directly.
-    """
+
+def _additive(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights, variant: Additive) -> BehaviorResult:
     p_encounter, comprehension, curiosity, mystery = _common(a, e, w)
+    if variant == "backfire":
+        curiosity = _clip(curiosity + w.backfire_strength * a["prestige_sensitivity"].to_numpy() * mystery)
     caution = _caution(a, e, w, comprehension)
     drive = _drive(a, w, curiosity)
-    intervention = _clip(drive * (1.0 - caution))
+    intervention = _clip(drive - caution) if variant == "linear" else _clip(drive * (1.0 - caution))
     return BehaviorResult(p_encounter, comprehension, curiosity, caution, drive, intervention, mystery)
+
+
+@register_model("baseline")
+def baseline_model(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights) -> BehaviorResult:
+    """Caution is a pure multiplicative brake: ``intervention = drive * (1 - caution)``."""
+    return _additive(a, e, w, "baseline")
 
 
 @register_model("backfire")
 def backfire_model(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights) -> BehaviorResult:
-    """Prestige-inversion: ominous-but-incomprehensible sites inflate curiosity.
-
-    Encodes the *Alternative* hypothesis. Curiosity gains
-    ``backfire_strength * prestige_sensitivity * mystery`` where
-    ``mystery = phenomenological_caution * (1 - comprehension)``. When capacity
-    is high, comprehension kills the mystery term and this reduces to baseline;
-    when capacity is low, a louder phenomenological warning can *attract* the
-    explorer minority -- the mechanism that can falsify H1.
-    """
-    p_encounter, comprehension, curiosity_base, mystery = _common(a, e, w)
-    curiosity = _clip(
-        curiosity_base
-        + w.backfire_strength * a["prestige_sensitivity"].to_numpy() * mystery
-    )
-    caution = _caution(a, e, w, comprehension)
-    drive = _drive(a, w, curiosity)
-    intervention = _clip(drive * (1.0 - caution))
-    return BehaviorResult(p_encounter, comprehension, curiosity, caution, drive, intervention, mystery)
+    """Alternative hypothesis: curiosity gains ``backfire_strength * prestige_sensitivity
+    * mystery``, so a loud but incomprehensible warning can attract explorers."""
+    return _additive(a, e, w, "backfire")
 
 
 @register_model("linear")
 def linear_model(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights) -> BehaviorResult:
-    """Robustness variant: additive brake ``intervention = drive - caution``.
-
-    Tests whether conclusions depend on the multiplicative ``(1 - caution)`` form.
-    """
-    p_encounter, comprehension, curiosity, mystery = _common(a, e, w)
-    caution = _caution(a, e, w, comprehension)
-    drive = _drive(a, w, curiosity)
-    intervention = _clip(drive - caution)
-    return BehaviorResult(p_encounter, comprehension, curiosity, caution, drive, intervention, mystery)
+    """Robustness variant with an additive brake: ``intervention = drive - caution``."""
+    return _additive(a, e, w, "linear")
 
 
 # --------------------------------------------------------------------------- #
@@ -186,21 +171,27 @@ def linear_model(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights) -> Behavi
 # --------------------------------------------------------------------------- #
 
 
-def _link(eu: np.ndarray, theta: np.ndarray, gain: float, form: str) -> np.ndarray:
-    """Map expected utility to a pass-probability. Two defensible forms for the
-    identifiability protocol (SPEC_H3 section 7)."""
+IntentForm = Literal["logistic", "piecewise"]
+
+
+def _link(eu: np.ndarray, theta: np.ndarray, gain: float, form: IntentForm) -> np.ndarray:
+    """Expected utility -> pass-probability; two forms for identifiability (SPEC_H3 7)."""
     z = gain * (eu - theta)
-    if form == "logistic":
-        return 1.0 / (1.0 + np.exp(-z))
-    if form == "piecewise":
-        # gentler linear ramp through (theta, 0.5), clipped to [0,1]
-        return _clip(0.5 + 0.5 * z)
-    raise ValueError(f"unknown intent_form: {form!r}")
+    match form:
+        case "logistic":
+            return np.asarray(1.0 / (1.0 + np.exp(-z)))
+        case "piecewise":  # linear ramp through (theta, 0.5)
+            return _clip(0.5 + 0.5 * z)
+        case _:
+            assert_never(form)
 
 
-def _funnel_core(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights, form: str) -> BehaviorResult:
-    g = lambda k: e[k].to_numpy()
-    h = lambda k: a[k].to_numpy()
+def _funnel_core(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights, form: IntentForm) -> BehaviorResult:
+    def g(k: str) -> np.ndarray:
+        return np.asarray(e[k].to_numpy(), dtype=float)
+
+    def h(k: str) -> np.ndarray:
+        return np.asarray(a[k].to_numpy(), dtype=float)
 
     # -- encounter / notice ------------------------------------------------- #
     p_encounter = _clip(w.enc_visibility * g("visibility") + w.enc_accessibility * g("accessibility"))
@@ -236,19 +227,14 @@ def _funnel_core(a: pd.DataFrame, e: pd.DataFrame, w: BehaviorWeights, form: str
     # AMENDMENT 1: comprehended dread is an affective brake (warning-label anchor).
     # Same cue: dread for those who comprehend, mystery for those who don't.
     hazard_salience = g("phenomenological_caution") * c
-    if w.deterrence_form == "product":
-        # symmetric Becker risk-neutral expected cost (does NOT assume CAP)
-        perceived_deterrence = (w.w_deterrence * perceived_certainty * perceived_consequence
-                                + w.dread_weight * hazard_salience)
-    elif w.deterrence_form == "certainty_gated":
-        # certainty is a necessary gate; severity only modulates (encodes CAP)
-        perceived_deterrence = (
-            w.w_deterrence * perceived_certainty
-            * (w.cap_base + (1.0 - w.cap_base) * perceived_consequence)
-            + w.dread_weight * hazard_salience
-        )
-    else:
-        raise ValueError(f"unknown deterrence_form: {w.deterrence_form!r}")
+    match w.deterrence_form:
+        case "product":  # symmetric Becker risk-neutral expected cost (does NOT assume CAP)
+            consequence = perceived_consequence
+        case "certainty_gated":  # certainty is a necessary gate; severity only modulates (CAP)
+            consequence = w.cap_base + (1.0 - w.cap_base) * perceived_consequence
+        case _:
+            assert_never(w.deterrence_form)
+    perceived_deterrence = w.w_deterrence * perceived_certainty * consequence + w.dread_weight * hazard_salience
 
     # -- intent (Becker EU -> link), risk attitude lowers the threshold ----- #
     cost = w.cost_weight * (1.0 - g("accessibility"))
@@ -335,16 +321,3 @@ def get_model(name: str) -> BehaviorModel:
         )
     return BEHAVIOR_MODELS[name]
 
-
-__all__ = [
-    "BehaviorResult",
-    "BehaviorModel",
-    "BEHAVIOR_MODELS",
-    "register_model",
-    "get_model",
-    "baseline_model",
-    "backfire_model",
-    "linear_model",
-    "funnel_model",
-    "funnel_pw_model",
-]

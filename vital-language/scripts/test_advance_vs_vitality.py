@@ -5,16 +5,20 @@ clean-subset correlation is the real test: a metric that only works by detecting
 broken text is useless. Bench against the current best (semantic_volume +0.41
 clean-ish, trajectory drift/range +0.56 raw).
 """
-import glob, hashlib, json, os, re, sys
+import os
+import re
+import sys
+
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from sentence_transformers import SentenceTransformer
 from vitality.metrics.advance import compute_advance
 from vitality.metrics.surface import tokenize_words
-from sentence_transformers import SentenceTransformer
+from vitality.study.rated import load_rated
 
-key = json.load(open("study/key.json", encoding="utf-8"))
-rt = json.load(open("study/ratings_claude.json", encoding="utf-8"))["ratings"]
+key, rt, records = load_rated()
+text_by_uid = {u: r["text"] for u, r in records.items()}
 
 TEMPLATE_PAT = re.compile(
     r"(\b[A-D]\)\s|\bAnswer:|\bA\.\s.*\bB\.\s|multiple choice|"
@@ -29,17 +33,6 @@ def degen(text):
     return 1 if (len(TEMPLATE_PAT.findall(text)) >= 2 or rep4 > 0.15) else 0
 
 
-def uid_of(run, pid, seed, cond):
-    h = hashlib.sha1(f"{run}|{pid}|{seed}|{cond}".encode()).hexdigest()[:10]
-    return "p_" + h
-
-
-text_by_uid = {}
-for f in glob.glob("outputs/longrun_*/longrun.jsonl"):
-    run = os.path.basename(os.path.dirname(f))
-    for line in open(f, encoding="utf-8"):
-        r = json.loads(line)
-        text_by_uid[uid_of(run, r["prompt_id"], r["seed"], r["condition"])] = r["text"]
 
 model = SentenceTransformer("all-MiniLM-L6-v2")
 

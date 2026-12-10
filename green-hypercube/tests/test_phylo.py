@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numpy as np
-
 from greenhypercube.hypercube.phylo import parse_newick, patristic_matrix
 
 

@@ -25,8 +25,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import DataConfig
-from ..utils import ParquetCache, get_logger
-from ..utils.rng import make_rng
+from ..utils import ParquetCache, get_logger, make_rng
 from . import schema
 
 log = get_logger("data.sample")

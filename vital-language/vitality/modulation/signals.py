@@ -205,7 +205,7 @@ class OrnsteinUhlenbeck:
     @classmethod
     def match_to(
         cls, target_stream: np.ndarray, seed: int = 0
-    ) -> "OrnsteinUhlenbeck":
+    ) -> OrnsteinUhlenbeck:
         """Build an OU process matching mean, variance, lag-1 autocorr of a
         reference stream. For an OU process, lag-1 autocorr rho1 = exp(-theta*dt)
         and stationary var = sigma^2 / (2 theta). Solve for theta, sigma."""

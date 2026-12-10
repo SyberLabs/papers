@@ -23,10 +23,9 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from ..hypercube import Manifold
+from ..hypercube.manifold import Manifold
 from ..hypercube.phylo import clade_species_map, species_in_tree_mask
-from ..utils import get_logger
-from ..utils.rng import RNG
+from ..utils import RNG, get_logger
 from .controls import effort_index
 from .residual import rank_residualize
 
@@ -300,10 +299,9 @@ def _hot_node_enrichment(
     pool = np.where(in_tree)[0]
     label_arr = np.asarray(labels, dtype=bool)
 
-    for clade_name, species_ids in clade_species_map(newick, m.n):
-        ids = np.array([i for i in species_ids if in_tree[i]], dtype=int)
-        if ids.size < min_clade_tips:
-            continue
+    def enrich(unit: str, name: str, ids: np.ndarray, min_tips: int) -> None:
+        if ids.size < min_tips:
+            return
         obs = int(label_arr[ids].sum())
         null = np.empty(n_perm, dtype=int)
         for i in range(n_perm):
@@ -312,8 +310,8 @@ def _hot_node_enrichment(
         p = (1 + int(np.sum(null >= obs))) / (n_perm + 1)  # one-sided rank p (enrichment)
         rows.append({
             "label": label_name,
-            "unit": "clade",
-            "name": clade_name,
+            "unit": unit,
+            "name": name,
             "n_tips": int(ids.size),
             "n_used": obs,
             "frac_used": obs / ids.size,
@@ -322,27 +320,11 @@ def _hot_node_enrichment(
             "enriched": obs > null.mean(),
         })
 
+    for clade_name, species_ids in clade_species_map(newick, m.n):
+        enrich("clade", clade_name, np.array([i for i in species_ids if in_tree[i]], dtype=int), min_clade_tips)
     genus_groups = m.species.groupby("genus")["species_id"].apply(list)
     for genus, sid_list in genus_groups.items():
         ids = np.array([int(i) for i in sid_list if in_tree[int(i)]], dtype=int)
-        if ids.size < min_genus_tips:
-            continue
-        obs = int(label_arr[ids].sum())
-        null = np.empty(n_perm, dtype=int)
-        for i in range(n_perm):
-            shuffled = label_arr[rng.permutation(m.n)]
-            null[i] = int(shuffled[ids].sum())
-        p = (1 + int(np.sum(null >= obs))) / (n_perm + 1)  # one-sided rank p (enrichment)
-        rows.append({
-            "label": label_name,
-            "unit": "genus",
-            "name": str(genus),
-            "n_tips": int(ids.size),
-            "n_used": obs,
-            "frac_used": obs / ids.size,
-            "null_mean": float(null.mean()),
-            "p_value": float(p),
-            "enriched": obs > null.mean(),
-        })
+        enrich("genus", str(genus), ids, min_genus_tips)
 
     return rows

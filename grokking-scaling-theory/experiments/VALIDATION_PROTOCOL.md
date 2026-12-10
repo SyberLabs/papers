@@ -101,7 +101,7 @@ Add validated runs to `data/empirical_scaling_runs.csv` with:
 
 ### Step 4: Regenerate collapse analysis
 ```bash
-python analysis/log_exponent_collapse.py --output-dir analysis/figures/
+python analysis/phase1_figures.py --output-dir analysis/figures/
 ```
 
 ## Expected Outcome

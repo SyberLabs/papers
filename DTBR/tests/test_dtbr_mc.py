@@ -12,10 +12,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
-
-from dtbr_mc.agents import AgentSampler
 from dtbr_mc.behavior import BEHAVIOR_MODELS, get_model, register_model
-from dtbr_mc.config.schemas import (
+from dtbr_mc.config import (
     AGENT_VARIABLE_NAMES,
     ENVIRONMENT_VARIABLE_NAMES,
     AgentConfig,
@@ -25,11 +23,10 @@ from dtbr_mc.config.schemas import (
     OutcomeThresholds,
     SimulationConfig,
 )
-from dtbr_mc.environment import EnvironmentSampler
 from dtbr_mc.experiments import run_experiment_001, sensitivity_analysis
 from dtbr_mc.metrics import compute_metrics, point_metrics
+from dtbr_mc.sampling import sample_agents, sample_environment
 from dtbr_mc.simulation import Simulator, map_outcomes
-
 
 # --------------------------------------------------------------------------- #
 # sampling
@@ -38,7 +35,7 @@ from dtbr_mc.simulation import Simulator, map_outcomes
 
 def test_agent_sampling_shape_and_columns():
     rng = np.random.default_rng(0)
-    df = AgentSampler(AgentConfig()).sample(500, rng)
+    df = sample_agents(AgentConfig(), 500, rng)
     assert len(df) == 500
     for name in AGENT_VARIABLE_NAMES:
         assert name in df.columns
@@ -47,7 +44,7 @@ def test_agent_sampling_shape_and_columns():
 
 def test_environment_sampling_shape_and_columns():
     rng = np.random.default_rng(0)
-    df = EnvironmentSampler(EnvironmentConfig()).sample(500, rng)
+    df = sample_environment(EnvironmentConfig(), 500, rng)
     assert len(df) == 500
     for name in ENVIRONMENT_VARIABLE_NAMES:
         assert name in df.columns
@@ -55,8 +52,8 @@ def test_environment_sampling_shape_and_columns():
 
 def test_sampled_values_in_unit_interval():
     rng = np.random.default_rng(1)
-    a = AgentSampler(AgentConfig()).sample(2000, rng)
-    e = EnvironmentSampler(EnvironmentConfig()).sample(2000, rng)
+    a = sample_agents(AgentConfig(), 2000, rng)
+    e = sample_environment(EnvironmentConfig(), 2000, rng)
     for name in AGENT_VARIABLE_NAMES:
         assert a[name].min() >= 0.0 and a[name].max() <= 1.0
     for name in ENVIRONMENT_VARIABLE_NAMES:
@@ -65,13 +62,13 @@ def test_sampled_values_in_unit_interval():
 
 def test_environment_override_pins_constant():
     rng = np.random.default_rng(0)
-    e = EnvironmentSampler(EnvironmentConfig()).sample(100, rng, overrides={"marker_clarity": 0.3})
+    e = sample_environment(EnvironmentConfig(), 100, rng, overrides={"marker_clarity": 0.3})
     assert np.allclose(e["marker_clarity"].to_numpy(), 0.3)
 
 
 def test_explorer_fraction_default():
     rng = np.random.default_rng(0)
-    a = AgentSampler(AgentConfig()).sample(10000, rng)
+    a = sample_agents(AgentConfig(), 10000, rng)
     frac = a["is_explorer"].mean()
     assert 0.02 < frac < 0.08  # ~5% default
 
@@ -102,8 +99,8 @@ def test_simulation_differs_with_seed():
 @pytest.mark.parametrize("model_name", ["baseline", "backfire", "linear"])
 def test_behavior_outputs_in_unit_interval(model_name):
     rng = np.random.default_rng(0)
-    a = AgentSampler(AgentConfig()).sample(3000, rng)
-    e = EnvironmentSampler(EnvironmentConfig()).sample(3000, rng)
+    a = sample_agents(AgentConfig(), 3000, rng)
+    e = sample_environment(EnvironmentConfig(), 3000, rng)
     model = get_model(model_name)
     b = model(a, e, BehaviorWeights())
     for arr in [b.p_encounter, b.comprehension, b.curiosity, b.caution, b.drive, b.intervention]:
@@ -130,8 +127,8 @@ def test_register_model_roundtrip():
 def test_baseline_caution_is_a_brake():
     """Raising phenomenological_caution must not increase intervention (baseline)."""
     rng = np.random.default_rng(0)
-    a = AgentSampler(AgentConfig()).sample(4000, rng)
-    e = EnvironmentSampler(EnvironmentConfig()).sample(4000, rng)
+    a = sample_agents(AgentConfig(), 4000, rng)
+    e = sample_environment(EnvironmentConfig(), 4000, rng)
     model = get_model("baseline")
     e_lo = e.copy(); e_lo["phenomenological_caution"] = 0.1
     e_hi = e.copy(); e_hi["phenomenological_caution"] = 0.9

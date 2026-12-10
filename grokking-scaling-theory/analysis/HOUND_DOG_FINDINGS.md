@@ -59,7 +59,7 @@ BASIN          ZONE            tau ~ p^2/log(p)^2
 | Regime | p Range | Scaling | Mechanism |
 |--------|---------|---------|-----------|
 | Lookup Basin | p < 40 | tau -> infinity | Memorization attempted, fails |
-| Transition Zone | 40 <= p <= 60 | tau ~ 1/p^2 (corrected) | Lookup -> Fourier competition |
+| Transition Zone | 40 <= p <= 60 | tau ~ 1/p^2 (corrected; the AFT exponent cited for this is historical, see the correction section) | Lookup -> Fourier competition |
 | Fourier Basin | p > 60 | tau ~ p^2/log(p)^2 | Pure Fourier algorithm |
 
 ### 5. Why the Transition Zone Shows Inverted Scaling
@@ -165,11 +165,24 @@ analyses supersede it (see `SURVIVAL_FIT_RESULTS.md` and
 
 1. Free-exponent fit on the 8 measured zone points (p = 37..71):
    a = -1.77 +/- 0.22. Already inconsistent with -1.
-2. Censoring-aware AFT fit including the p=31 run as the observation
-   `tau > 20000`: **a = -2.04 +/- 0.20**. Local-sources-only variant:
-   a = -1.82 +/- 0.22.
+2. Historical, superseded: an AFT fit including the p=31 run gave
+   **a = -2.04 +/- 0.20**. This item used to say that the fit used p=31
+   as the observation `tau > 20000`. It did not: the figure was computed
+   with the pre-fix likelihood in `fit_aft`, which treated p=31 as an
+   exact event at tau = 20000. It is not a result of the censoring-aware
+   method, is kept only as a record, and awaits the owner's rerun; see
+   the note in `analysis/SURVIVAL_FIT_RESULTS.md`.
+   Local-sources-only variant: a = -1.82 +/- 0.22. Historical and
+   unverified: no generator for it exists in this repository, so it could
+   not be reproduced, and if it came from the same AFT fit it used the same
+   pre-fix likelihood. It is superseded, pending the owner's rerun.
 3. Collapse check: tau * p^2 gives CV = 0.16 on the original 5 points
    (vs 0.22 for tau * p) and CV = 0.14 on all 8 (vs 0.24).
+
+**Withdrawn pending the owner's rerun.** The reading below leaned on the
+censoring-corrected fit of item 2, whose figure is historical. It is kept
+as a record only and should not be cited until the rerun exists. Items 1
+and 3 do not involve the censored p=31 run.
 
 Reading: the zone scales as tau ~ p^-2, the mirror image of the forward
 p^2 law. If basin escape is rate-limited by a quantity proportional to

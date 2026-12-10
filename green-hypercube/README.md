@@ -115,7 +115,7 @@ greenhypercube/
   config.py            pydantic config schema and YAML loader
   data/                data adapters and normalized schemas
   hypercube/           phylogeny, manifold, and builder code
-  strategies/          search strategies and registry
+  strategies.py        search strategies
   simulation/          environment, episode engine, metrics, study runner
   validation/          controls, coupling, residualization, M2 ladder, phylo community
   analysis/            figure helpers

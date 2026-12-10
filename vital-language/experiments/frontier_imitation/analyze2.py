@@ -5,16 +5,21 @@ vs real-author ground truth. Prints the distance-traveled contrast:
   imitation - control   (did the model move toward the author?)
   vs  real_author - Austen   (where the tradition actually sits)
 """
-import os, re, sys
+import os
+import re
+import sys
+
 import numpy as np
-import torch, open_clip
+import open_clip
+import torch
 from sentence_transformers import SentenceTransformer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from vitality.metrics.soc_features import compute_soc
 from vitality.metrics.phonetic import compute_phonetic
+from vitality.metrics.soc_features import compute_soc
 from vitality.metrics.surface import split_sentences, tokenize_words
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 sem = SentenceTransformer("all-MiniLM-L6-v2")

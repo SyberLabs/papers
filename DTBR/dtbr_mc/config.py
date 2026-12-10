@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Discriminator, Field, Tag, model_validator
 
 
 class _Dist(BaseModel):
@@ -46,8 +46,25 @@ class Mixture(_Dist):
         return self
 
 
+def _distribution_kind(value: Any) -> str | None:
+    # Scenarios written for the earlier single DistributionConfig model may omit `kind`;
+    # it defaulted to "uniform" there, so an object without one still loads as Uniform.
+    if isinstance(value, dict):
+        kind = value.get("kind", "uniform")
+        return kind if isinstance(kind, str) else None
+    kind = getattr(value, "kind", None)
+    return kind if isinstance(kind, str) else None
+
+
 # A univariate distribution on (a clipped subset of) the unit interval.
-Distribution = Annotated[Uniform | Normal | Beta | Constant | Mixture, Field(discriminator="kind")]
+Distribution = Annotated[
+    Annotated[Uniform, Tag("uniform")]
+    | Annotated[Normal, Tag("normal")]
+    | Annotated[Beta, Tag("beta")]
+    | Annotated[Constant, Tag("constant")]
+    | Annotated[Mixture, Tag("mixture")],
+    Discriminator(_distribution_kind),
+]
 Mixture.model_rebuild()
 
 AGENT_VARIABLE_NAMES: tuple[str, ...] = (

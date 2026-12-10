@@ -37,15 +37,60 @@ class Run:
     architecture: str
 
 
-def _run(row: dict[str, str]) -> Run:
+_TRUE = frozenset({"true", "1", "yes", "y"})
+_FALSE = frozenset({"false", "0", "no", "n"})
+
+
+def _parse_bool(value: str | None, column: str) -> bool:
+    """Only an explicit true spelling includes; an explicit false excludes; anything else is an error."""
+    normalized = (value or "").strip().lower()
+    if normalized in _TRUE:
+        return True
+    if normalized in _FALSE:
+        return False
+    raise ValueError(f"Could not parse boolean value for {column}: {value!r}")
+
+
+def _trace_grokking_epoch(trace_file: Path, threshold: float) -> int | None:
+    """First checkpoint epoch whose ``val_acc`` reaches ``threshold``, or None."""
+    with trace_file.open(newline="", encoding="utf-8") as handle:
+        checkpoints = [
+            (int(float(row["epoch"])), float(row["val_acc"]))
+            for row in csv.DictReader(handle)
+            if (row.get("epoch") or "") and (row.get("val_acc") or "")
+        ]
+    for epoch, val_acc in sorted(checkpoints):
+        if val_acc >= threshold:
+            return epoch
+    return None
+
+
+def _grokking_epoch(row: dict[str, str], base_dir: Path) -> int | None:
+    """The summary cell wins; when it is blank, a present trace supplies the first crossing."""
     epoch = row.get("grokking_epoch") or ""
+    if epoch:
+        return int(float(epoch))
+    trace_path = row.get("trace_path") or ""
+    if not trace_path:
+        return None
+    trace_file = Path(trace_path)
+    if not trace_file.is_absolute():
+        trace_file = (base_dir / trace_file).resolve()
+    if not trace_file.is_file():
+        # Traces are machine-local artifacts; a missing one leaves the summary row as is.
+        return None
+    threshold = float(row.get("grokking_threshold") or 95.0)
+    return _trace_grokking_epoch(trace_file, threshold)
+
+
+def _run(row: dict[str, str], base_dir: Path) -> Run:
     return Run(
         modulus=int(float(row["modulus"])),
         weight_decay=float(row["weight_decay"]),
         learning_rate=float(row["learning_rate"]),
         max_epochs=int(float(row["max_epochs"])),
-        grokking_epoch=int(float(epoch)) if epoch else None,
-        include_in_scaling_fit=(row.get("include_in_scaling_fit") or "").strip().lower() != "false",
+        grokking_epoch=_grokking_epoch(row, base_dir),
+        include_in_scaling_fit=_parse_bool(row.get("include_in_scaling_fit"), "include_in_scaling_fit"),
         source=row.get("source") or "run_table",
         notes=row.get("notes") or "",
         optimizer=row.get("optimizer") or "adamw",
@@ -54,8 +99,9 @@ def _run(row: dict[str, str]) -> Run:
 
 
 def load_default_dataset(csv_path: Path = DEFAULT_RUN_TABLE) -> list[Run]:
+    """Load a run table; relative ``trace_path`` cells resolve against the table's directory."""
     with csv_path.open(newline="", encoding="utf-8") as handle:
-        return [_run(row) for row in csv.DictReader(handle)]
+        return [_run(row, csv_path.parent) for row in csv.DictReader(handle)]
 
 
 def fit_runs(runs: list[Run]) -> list[Run]:

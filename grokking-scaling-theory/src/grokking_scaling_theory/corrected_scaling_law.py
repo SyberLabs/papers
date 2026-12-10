@@ -41,9 +41,11 @@ _TRUE = frozenset({"true", "1", "yes", "y"})
 _FALSE = frozenset({"false", "0", "no", "n"})
 
 
-def _parse_bool(value: str | None, column: str) -> bool:
-    """Only an explicit true spelling includes; an explicit false excludes; anything else is an error."""
-    normalized = (value or "").strip().lower()
+def _parse_bool(value: str | None, column: str, default: bool) -> bool:
+    """A missing column or empty cell gives ``default``; otherwise only the spellings above parse."""
+    if value is None or value == "":
+        return default
+    normalized = value.strip().lower()
     if normalized in _TRUE:
         return True
     if normalized in _FALSE:
@@ -90,7 +92,9 @@ def _run(row: dict[str, str], base_dir: Path) -> Run:
         learning_rate=float(row["learning_rate"]),
         max_epochs=int(float(row["max_epochs"])),
         grokking_epoch=_grokking_epoch(row, base_dir),
-        include_in_scaling_fit=_parse_bool(row.get("include_in_scaling_fit"), "include_in_scaling_fit"),
+        include_in_scaling_fit=_parse_bool(
+            row.get("include_in_scaling_fit"), "include_in_scaling_fit", default=True
+        ),
         source=row.get("source") or "run_table",
         notes=row.get("notes") or "",
         optimizer=row.get("optimizer") or "adamw",
@@ -135,10 +139,28 @@ class FitResult:
     max_abs_log_error: float
 
 
+def _check_log_domains(runs: list[Run]) -> None:
+    """The laws take log(tau), log(wd) and log(log(p)), so each argument must be positive."""
+    for r in runs:
+        checks: tuple[tuple[str, float | None, float], ...] = (
+            ("grokking_epoch", r.grokking_epoch, 0),
+            ("modulus", r.modulus, 1),
+            ("weight_decay", r.weight_decay, 0),
+        )
+        for field, value, bound in checks:
+            if value is None or not value > bound:
+                raise ValueError(
+                    f"{field} must be > {bound:g} for log-space fitting, got {value!r} in the row with "
+                    f"modulus={r.modulus}, weight_decay={r.weight_decay}, grokking_epoch={r.grokking_epoch}, "
+                    f"source={r.source!r}"
+                )
+
+
 def fit_candidate(runs: list[Run], name: str) -> FitResult:
     observed = fit_runs(runs)
     if len(observed) < 3:
         raise ValueError("At least three observed runs are required for fit competition.")
+    _check_log_domains(observed)
     offset, columns = CANDIDATES[name]
     p = np.array([r.modulus for r in observed], dtype=float)
     wd = np.array([r.weight_decay for r in observed], dtype=float)

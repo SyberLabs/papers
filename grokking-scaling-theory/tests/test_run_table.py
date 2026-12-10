@@ -6,7 +6,13 @@ import csv
 from pathlib import Path
 
 import pytest
-from grokking_scaling_theory.corrected_scaling_law import fit_runs, load_default_dataset
+from grokking_scaling_theory.corrected_scaling_law import (
+    CANDIDATES,
+    compare_models,
+    fit_candidate,
+    fit_runs,
+    load_default_dataset,
+)
 
 COLUMNS = [
     "modulus",
@@ -64,11 +70,55 @@ def test_explicit_true_spellings_enter_the_fit(tmp_path: Path, spelling: str) ->
     assert fit_runs(runs) == runs
 
 
-@pytest.mark.parametrize("spelling", ["", "maybe", "2", "excluded"])
+@pytest.mark.parametrize("spelling", ["maybe", "2", "excluded", " "])
 def test_unknown_fit_membership_is_rejected(tmp_path: Path, spelling: str) -> None:
     table = _write_table(tmp_path / "runs.csv", [_row(include_in_scaling_fit=spelling)])
     with pytest.raises(ValueError, match="include_in_scaling_fit"):
         load_default_dataset(table)
+
+
+def test_empty_fit_membership_cell_defaults_to_included(tmp_path: Path) -> None:
+    table = _write_table(tmp_path / "runs.csv", [_row(include_in_scaling_fit="")])
+    runs = load_default_dataset(table)
+    assert runs[0].include_in_scaling_fit is True
+    assert fit_runs(runs) == runs
+
+
+def test_missing_fit_membership_column_defaults_to_included(tmp_path: Path) -> None:
+    row = _row()
+    del row["include_in_scaling_fit"]
+    table = tmp_path / "runs.csv"
+    with table.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=[c for c in COLUMNS if c != "include_in_scaling_fit"])
+        writer.writeheader()
+        writer.writerow(row)
+    runs = load_default_dataset(table)
+    assert runs[0].include_in_scaling_fit is True
+    assert fit_runs(runs) == runs
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("grokking_epoch", "0"),
+        ("grokking_epoch", "-5"),
+        ("modulus", "1"),
+        ("modulus", "0"),
+        ("modulus", "-7"),
+        ("weight_decay", "0"),
+        ("weight_decay", "-0.1"),
+        ("weight_decay", "nan"),
+    ],
+)
+def test_out_of_domain_values_are_rejected_before_fitting(tmp_path: Path, field: str, value: str) -> None:
+    good = [_row(modulus=m, grokking_epoch=e) for m, e in [("59", "5000"), ("97", "10000"), ("113", "15000")]]
+    bad = _row(**{field: value, "source": "bad_row"})
+    runs = load_default_dataset(_write_table(tmp_path / "runs.csv", [*good, bad]))
+    for name in CANDIDATES:
+        with pytest.raises(ValueError, match=rf"{field}.*source='bad_row'"):
+            fit_candidate(runs, name)
+    with pytest.raises(ValueError, match=field):
+        compare_models(runs)
 
 
 def _write_trace(path: Path, points: list[tuple[int, float]]) -> None:

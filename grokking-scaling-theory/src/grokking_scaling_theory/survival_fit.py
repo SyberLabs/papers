@@ -125,12 +125,17 @@ def fit_aft(events: Sequence[Run], censored: Sequence[Run] = (), design: Design 
     """Fit a log-normal AFT model; zero-variance covariates are pruned and reported as 0."""
     if len(events) < 3:
         raise ValueError("At least three observed (event) runs are required.")
+    event_times = [r.grokking_epoch for r in events if r.grokking_epoch is not None]
+    if len(event_times) != len(events):
+        raise ValueError("Every event run needs a grokking_epoch.")
     columns, names, signs, p_power = DESIGNS[design]
     runs = [*events, *censored]
     p = np.array([r.modulus for r in runs], dtype=float)
     wd = np.array([r.weight_decay for r in runs], dtype=float)
-    log_t = np.log([float(r.grokking_epoch or r.max_epochs) for r in runs])
-    event = np.array([r.grokking_epoch is not None for r in runs], dtype=bool)
+    # The caller's split decides event vs censored. A censored run is the one-sided
+    # observation tau > max_epochs, even when its grokking_epoch cell is populated.
+    log_t = np.log([float(t) for t in event_times] + [float(r.max_epochs) for r in censored])
+    event = np.array([True] * len(events) + [False] * len(censored), dtype=bool)
     offset = p_power * np.log(p)
     cols = columns(p, wd)
     keep = [0] + [j for j in range(1, len(cols)) if float(np.ptp(cols[j])) > 1e-12]

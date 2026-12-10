@@ -16,6 +16,6 @@ strict DTBR dtbr_mc/{config,sampling,behavior,simulation,calibration}.py
 strict green-hypercube greenhypercube/{strategies,utils}.py greenhypercube/data/{duke,duke_offline}.py
 strict vital-language vitality/study/rated.py
 
-for project in DTBR green-hypercube vital-language; do
+for project in DTBR green-hypercube grokking-scaling-theory vital-language; do
   (cd "$project" && python -m pytest -q -p no:cacheprovider tests)
 done

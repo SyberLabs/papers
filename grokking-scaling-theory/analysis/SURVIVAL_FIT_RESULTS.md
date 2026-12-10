@@ -27,6 +27,20 @@ is automatically pruned as zero-variance (reported as 0.0).
 
 ## Result
 
+> **Pending rerun (2026-12-10).** The "Including censored (AFT)" row
+> below, and every number in this file derived from it (the exponent
+> -2.04 +/- 0.20 and the shift -1.77 -> -2.04), was computed with the
+> earlier calculation in `fit_aft`, as on `main` (e925ed6). That
+> calculation treated any run with a populated `grokking_epoch` cell as an
+> event, so the censored p=31 row (`grokking_epoch` = `max_epochs` =
+> 20000, note `CENSORED`) entered the likelihood as an exact event at
+> tau = 20000, not as the survival term `tau > 20000` described above.
+> `fit_aft` now takes the event/censored split from `select_runs` and
+> censors at `max_epochs`. These numbers have not been recomputed; they
+> await the owner's local rerun of
+> `python -m grokking_scaling_theory.survival_fit`. The "Excluding
+> censored" row contains no censored run and is not affected.
+
 | Treatment | a (p exponent) | se | sigma | logL |
 |---|---:|---:|---:|---:|
 | Excluding censored (status quo) | -1.766 | 0.218 | 0.141 | 4.83 |

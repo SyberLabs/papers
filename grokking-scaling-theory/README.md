@@ -85,6 +85,8 @@ python -m grokking_scaling_theory.beta_diagnostic
 python analysis/phase1_figures.py   # needs matplotlib
 ```
 
+Pending rerun: the "Including censored (AFT)" result in [`analysis/SURVIVAL_FIT_RESULTS.md`](analysis/SURVIVAL_FIT_RESULTS.md) (zone exponent a = -2.04 +/- 0.20) was computed with the earlier calculation, which treated the censored p=31 row as an observed event at tau = 20000. `survival_fit` now censors that row at its budget, and the result awaits the owner's rerun. See the note in that file.
+
 ## Evidence
 
 - Expanded validation used 21 scaling points, including 19 measured points.

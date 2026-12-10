@@ -168,6 +168,10 @@ analyses supersede it (see `SURVIVAL_FIT_RESULTS.md` and
 2. Censoring-aware AFT fit including the p=31 run as the observation
    `tau > 20000`: **a = -2.04 +/- 0.20**. Local-sources-only variant:
    a = -1.82 +/- 0.22.
+   (Pending rerun: the -2.04 AFT exponent was computed with the earlier
+   censoring calculation, which counted the censored p=31 run as an observed
+   event at tau = 20000. It awaits the owner's rerun; see the note in
+   `analysis/SURVIVAL_FIT_RESULTS.md`.)
 3. Collapse check: tau * p^2 gives CV = 0.16 on the original 5 points
    (vs 0.22 for tau * p) and CV = 0.14 on all 8 (vs 0.24).
 

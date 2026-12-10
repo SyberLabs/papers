@@ -178,6 +178,10 @@ revised to `tau ~ 1/p^2`. A censoring-aware AFT fit that uses the p=31 run
 as the observation `tau > 20000` gives exponent a = -2.04 +/- 0.20
 (excluding it: -1.77 +/- 0.22), and the tau * p^2 normalization collapses
 the zone better than tau * p (CV 0.14 vs 0.24 on all 8 measured points).
+(Pending rerun: the -2.04 AFT exponent was computed with the earlier
+censoring calculation, which counted the censored p=31 run as an observed
+event at tau = 20000. It awaits the owner's rerun; see the note in
+`analysis/SURVIVAL_FIT_RESULTS.md`.)
 Details and caveats: `SURVIVAL_FIT_RESULTS.md`. Note the suggestive
 symmetry with the forward p^2 law and its possible dataset-size (N ~ p^2)
 origin, testable by a train-fraction sweep at fixed p.

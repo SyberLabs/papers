@@ -58,7 +58,7 @@ Decision points are the sum of (CCN - 1).
 
 - `ruff check .` with the root `pyproject.toml`: C901 8, PLR1702 3, PLR0915 30, PLR0913 4, PLR0912 8, PLR0911 4, and the ANN, SIM, RET, PIE, UP, B, F, E and I rule groups.
 - `mypy --strict` on the files that pass it.
-- Every pytest suite.
+- `pytest` in every project that has a `tests/` directory: `DTBR`, `green-hypercube`, `grokking-scaling-theory` and `vital-language`.
 
 Legacy files are on a per-file ratchet under `[tool.ruff.lint.per-file-ignores]`. Each of the 81 files lists only the codes it breaks today. Remove entries as files are fixed and never add codes. The `STRICT` file lists in `check.sh` only grow.
 
@@ -78,7 +78,7 @@ Legacy files are on a per-file ratchet under `[tool.ruff.lint.per-file-ignores]`
 
 ## Remaining work
 
-- **Possible correctness bug (not fixed):** `survival_fit.select_runs` lists p=31 as censored, but `fit_aft` treats every row with a `grokking_epoch` as an event. p=31 therefore enters the fit as an exact event at tau=20000. The "-2.04" exponent in `SURVIVAL_FIT_RESULTS.md` probably does not reflect true censoring. Owner decision.
+- **Censoring bug (fixed in this PR; result pending a rerun):** `survival_fit.select_runs` listed p=31 as censored, but `fit_aft` treated every row with a `grokking_epoch` as an event, so p=31 entered the fit as an exact event at tau=20000. `fit_aft` now takes the event/censored split from `select_runs` and censors at `max_epochs` (fixed in the round answering the outside review at e44e55c). The "-2.04" exponent in `SURVIVAL_FIT_RESULTS.md` was computed with the old calculation and awaits the owner's rerun of `python -m grokking_scaling_theory.survival_fit`. It is marked as pending there and in each other file that quotes it.
 - **Broken at baseline:** `expanded_scaling_validation.py` cannot run from this tree (it needs an
   absent `examples/` tree). It was deleted in round 2 and restored verbatim from `main` in round 4 as
   the only generator of committed results (see "Round 4").

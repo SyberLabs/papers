@@ -190,7 +190,10 @@ Grok time *decreases* monotonically from p=59 to p=113 in every family
 (e.g. mlp means ~4430 -> ~2660 -> ~2130), placing the entire study in the
 inverted (transition-zone) regime documented in
 `analysis/SURVIVAL_FIT_RESULTS.md` (zone exponent a = -2.04 +/- 0.20,
-censoring-aware). The pre-registration's assumption that these moduli
+censoring-aware). (Pending rerun: the -2.04 AFT exponent was computed with
+the earlier censoring calculation, which counted the censored p=31 run as
+an observed event at tau = 20000. It awaits the owner's rerun; see the
+note in `analysis/SURVIVAL_FIT_RESULTS.md`.) The pre-registration's assumption that these moduli
 avoid the zone is void under the local protocol; all conclusions are
 scoped accordingly. The zone's extension to p >= 113, in four independent
 architecture families, is itself a replication-grade extension of the

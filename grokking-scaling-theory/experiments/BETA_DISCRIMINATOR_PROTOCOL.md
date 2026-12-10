@@ -89,7 +89,10 @@ property of the modulus or of one unlucky seed.
 
 **Question.** The corrected zone exponent (a = -2.04 +/- 0.20) is
 consistent with tau ~ 1/N where N ~ p^2 is training-set size at fixed
-train fraction. On existing data, modulus scaling and data scaling are
+train fraction. (Pending rerun: the -2.04 AFT exponent was computed with
+the earlier censoring calculation, which counted the censored p=31 run as
+an observed event at tau = 20000. It awaits the owner's rerun; see the
+note in `analysis/SURVIVAL_FIT_RESULTS.md`.) On existing data, modulus scaling and data scaling are
 perfectly confounded.
 
 **Design.** Fix p = 53 (mid-zone). Vary train_fraction in

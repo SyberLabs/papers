@@ -7,7 +7,8 @@ These three experiments share one training harness and resolve the three
 open questions created by the July revision: (P3) where sublinear beta
 lives, (S) whether the transition zone is a fluctuation-enhanced basin
 boundary, and (N) whether the zone's p^-2 scaling is modulus scaling or
-dataset-size scaling in disguise.
+dataset-size scaling in disguise. (The p^-2 premise is withdrawn as far as
+it rests on the historical -2.04 AFT figure; see Experiment 3.)
 
 ## Schema Additions (required before any run)
 
@@ -87,13 +88,15 @@ property of the modulus or of one unlucky seed.
 
 ## Experiment 3 (N): Break the p^-2 vs N^-1 Degeneracy
 
-**Question.** The corrected zone exponent (a = -2.04 +/- 0.20) is
-consistent with tau ~ 1/N where N ~ p^2 is training-set size at fixed
-train fraction. (Pending rerun: the -2.04 AFT exponent was computed with
-the earlier censoring calculation, which counted the censored p=31 run as
-an observed event at tau = 20000. It awaits the owner's rerun; see the
-note in `analysis/SURVIVAL_FIT_RESULTS.md`.) On existing data, modulus scaling and data scaling are
-perfectly confounded.
+**Question.** This paragraph used to call a = -2.04 +/- 0.20 the corrected
+zone exponent and to motivate this experiment by reading it as consistent
+with tau ~ 1/N, where N ~ p^2 is training-set size at fixed train
+fraction. That figure is historical and superseded: it was computed with
+the pre-fix likelihood in `fit_aft`, which treated the censored p=31 run
+as an exact event at tau = 20000, and it awaits the owner's rerun (see the
+note in `analysis/SURVIVAL_FIT_RESULTS.md`). The motivation that rested on
+it is withdrawn until the rerun exists. On existing data, modulus scaling
+and data scaling are perfectly confounded.
 
 **Design.** Fix p = 53 (mid-zone). Vary train_fraction in
 {0.3, 0.4, 0.5, 0.6, 0.7}, 3 seeds each, wd = 1.0, budget 40k. 15 runs.

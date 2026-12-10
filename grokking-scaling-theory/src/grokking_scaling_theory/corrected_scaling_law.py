@@ -209,6 +209,10 @@ class CorrectedScalingLaw:
 
     def evaluate(self, runs: list[Run]) -> list[LawPoint]:
         observed = fit_runs(runs)
+        # Refuse before any log is taken or C is touched, so a refusal leaves C as it was.
+        if not observed:
+            raise ValueError("Cannot evaluate corrected scaling law without observed runs.")
+        _check_log_domains(observed)
         taus = np.array([r.grokking_epoch for r in observed], dtype=float)
         self.C = 1.0
         log_c1 = np.array([np.log(self.predict(r.modulus, r.weight_decay)) for r in observed])

@@ -63,9 +63,19 @@ def _is_censored(run: Run) -> bool:
 
 
 def select_runs(runs: list[Run], modulus_range: tuple[int, int]) -> tuple[list[Run], list[Run]]:
-    """(events, censored) inside the modulus range; curation-pending traces are skipped."""
+    """(events, censored) inside the modulus range; curation-pending traces are skipped.
+
+    A row whose notes mark it ``CENSORED`` must set ``include_in_scaling_fit`` to false.
+    A blank cell defaults to true, and such a row would land in neither list, so it is refused.
+    """
     lo, hi = modulus_range
     scoped = [r for r in runs if lo <= r.modulus <= hi]
+    for r in scoped:
+        if "censored" in r.notes.lower() and r.include_in_scaling_fit:
+            raise ValueError(
+                "A row marked CENSORED must set include_in_scaling_fit to false (a blank cell means "
+                f"true): modulus={r.modulus}, weight_decay={r.weight_decay}, source={r.source!r}"
+            )
     events = [r for r in fit_runs(scoped) if not _is_censored(r)]
     censored = [
         r

@@ -59,6 +59,14 @@ def test_censored_row_whose_epoch_equals_its_budget_is_not_an_event() -> None:
     assert (fit.n_events, fit.n_censored) == (5, 1)
 
 
+def test_censored_row_left_in_the_fit_is_refused() -> None:
+    # A CENSORED note with include_in_scaling_fit true, which is what a blank cell parses to.
+    # select_runs would put it in neither list, so it must refuse the row instead.
+    flagged = _run(31, 20000, include=True, notes="CENSORED: grokking_epoch=max_epochs")
+    with pytest.raises(ValueError, match="CENSORED.*include_in_scaling_fit"):
+        select_runs([*EVENTS, flagged], (2, 80))
+
+
 def test_event_run_without_an_epoch_is_rejected() -> None:
     with pytest.raises(ValueError, match="grokking_epoch"):
         fit_aft([*EVENTS, _run(59, None)])

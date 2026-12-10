@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from grokking_scaling_theory.corrected_scaling_law import (
     CANDIDATES,
+    CorrectedScalingLaw,
     compare_models,
     fit_candidate,
     fit_runs,
@@ -119,6 +120,30 @@ def test_out_of_domain_values_are_rejected_before_fitting(tmp_path: Path, field:
             fit_candidate(runs, name)
     with pytest.raises(ValueError, match=field):
         compare_models(runs)
+
+
+def test_evaluate_refuses_a_dataset_with_no_eligible_runs(tmp_path: Path) -> None:
+    # One excluded row and one unobserved row: nothing reaches fit_runs.
+    rows = [_row(include_in_scaling_fit="False"), _row(grokking_epoch="")]
+    runs = load_default_dataset(_write_table(tmp_path / "runs.csv", rows))
+    assert fit_runs(runs) == []
+    law = CorrectedScalingLaw(C=7.0)
+    for dataset in (runs, []):
+        with pytest.raises(ValueError, match="without observed runs"):
+            law.evaluate(dataset)
+        assert law.C == 7.0
+
+
+def test_evaluate_refuses_an_epoch_of_zero_before_touching_c(tmp_path: Path) -> None:
+    good = [_row(modulus=m, grokking_epoch=e) for m, e in [("59", "5000"), ("97", "10000"), ("113", "15000")]]
+    bad = _row(grokking_epoch="0", source="bad_row")
+    runs = load_default_dataset(_write_table(tmp_path / "runs.csv", [*good, bad]))
+    law = CorrectedScalingLaw(C=7.0)
+    with pytest.raises(ValueError, match=r"grokking_epoch.*source='bad_row'"):
+        law.evaluate(runs)
+    assert law.C == 7.0
+    # Without the bad row the same law evaluates normally.
+    assert len(law.evaluate(runs[:3])) == 3
 
 
 def _write_trace(path: Path, points: list[tuple[int, float]]) -> None:
